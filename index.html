@@ -488,11 +488,20 @@
   }
 
   function getTempColor(tempC) {
-      if (tempC <= 0) return '#1e3a8a';  if (tempC <= 5) return '#3b82f6';  if (tempC <= 10) return '#0ea5e9'; 
-      if (tempC <= 15) return '#10b981'; if (tempC <= 20) return '#eab308'; if (tempC <= 25) return '#f97316'; 
-      if (tempC <= 30) return '#ef4444'; if (tempC <= 35) return '#b91c1c'; return '#7f1d1d';                  
-  }
-  function getVentColor(vitesseKmh) {
+    if (tempC <= -15) return '#312e81';
+    if (tempC <= -10) return '#4c1d95';
+    if (tempC <= -5)  return '#7c3aed';
+    if (tempC <= 0)   return '#1e3a8a';
+    if (tempC <= 5)   return '#3b82f6';
+    if (tempC <= 10)  return '#0ea5e9';
+    if (tempC <= 15)  return '#10b981';
+    if (tempC <= 20)  return '#eab308';
+    if (tempC <= 25)  return '#f97316';
+    if (tempC <= 30)  return '#ef4444';
+    if (tempC <= 35)  return '#b91c1c';
+    return '#7f1d1d';
+}                  
+    function getVentColor(vitesseKmh) {
       if (vitesseKmh < 15) return '#bfdbfe'; if (vitesseKmh < 30) return '#60a5fa'; if (vitesseKmh < 50) return '#3b82f6'; 
       if (vitesseKmh < 70) return '#1d4ed8'; if (vitesseKmh < 90) return '#1e3a8a'; return '#020617';                        
   }
