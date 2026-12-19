@@ -183,6 +183,77 @@
 
       .img-apercu-maintenance { max-width: 100%; height: 180px; }
     }
+ /* Sélecteur de secteur dans le header */
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .select-secteur {
+      width: auto;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.4);
+      background: rgba(15, 23, 42, 0.75);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      backdrop-filter: blur(6px);
+    }
+    .select-secteur option { background: #1e293b; color: #ffffff; }
+
+    /* Modale de choix au premier démarrage */
+    .modal-secteur-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-secteur-box {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      max-width: 420px;
+      width: 100%;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+    .modal-secteur-box h2 { margin-top: 0; color: #0056b3; text-shadow: none; }
+    .btn-choix-secteur {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-choix-secteur:hover {
+      background: #0056b3;
+      color: #ffffff;
+      border-color: #0056b3;
+      transform: translateY(-2px);
+    }
+    .btn-choix-secteur span.badge-nb {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.75;
+    }
+    @media (max-width: 768px) {
+      .select-secteur { padding: 6px 8px; font-size: 11px; }
+    }
   </style>
 </head>
 <body class="bg-sunny">
@@ -192,12 +263,33 @@
     <div class="header-logo"><img src="icon.png" alt="Logo" style="width: 100%; height: 100%; object-fit: cover;"></div>
     <div class="header-text">
       <h1>Diag SA <span style="color: #69b3e7;">NEXT</span></h1>
-      <p>Supervision de la MIR 21</p>
+      <p id="sousTitreSecteur">Supervision de la MIR 21</p>
     </div>
   </div>
-  <button id="btnBasculerTerrain" class="btn-toggle-app" onclick="basculerMode()">Mode Terrain 📍</button>
+  <div class="header-actions">
+    <select id="selectSecteurHeader" class="select-secteur" onchange="changerSecteur(this.value)" title="Changer de secteur">
+      <option value="dijon">📍 MIR 21 (Dijon)</option>
+      <option value="besancon">📍 MIR Besançon</option>
+      <option value="troyes">📍 MIR Troyes</option>
+      <option value="nancy">📍 MIR Nancy</option>
+      <option value="strasbourg">📍 MIR Strasbourg</option>
+    </select>
+    <button id="btnBasculerTerrain" class="btn-toggle-app" onclick="basculerMode()">Mode Terrain 📍</button>
+  </div>
 </div>
 
+<!-- MODALE CHOIX DE SECTEUR AU DÉMARRAGE -->
+<div id="modalChoixSecteur" class="modal-secteur-overlay">
+  <div class="modal-secteur-box">
+    <h2>🌍 Choisissez votre secteur</h2>
+    <p style="font-size: 13px; color: #475569; margin-bottom: 18px;">Votre choix sera mémorisé. Vous pourrez basculer de secteur à tout moment depuis le haut de l'écran.</p>
+    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('dijon')">MIR 21 — Dijon <span class="badge-nb">89 stations</span></button>
+    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('besancon')">MIR Besançon <span class="badge-nb">55 stations</span></button>
+    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('troyes')">MIR Troyes <span class="badge-nb">53 stations</span></button>
+    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('nancy')">MIR Nancy <span class="badge-nb">71 stations</span></button>
+    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('strasbourg')">MIR Strasbourg <span class="badge-nb">43 stations</span></button>
+  </div>
+</div>
 <div class="container">
   <div class="card" id="configCard" style="display: none;">
     <div id="zoneSaisieApi" class="form-group">
@@ -435,9 +527,132 @@
   ];
 
   const WORKER_URL = "https://proxymeteofrance.remiparamoteur.workers.dev";
-  const STATIONS_CIBLES = [ "89003001", "89014001", "21567001", "52023002", "71014004", "89295001", "89053001", "58019001", "71022003", "58023001", "21056001", "21065001", "71056003", "52074002", "21116002", "89068001", "71081001", "89086001", "71106001", "58061001", "58062001", "21154001", "58079004", "52145001", "89131001", "89133001", "21231001", "21473001", "58106005", "71190001", "52197003", "89173001", "89192001", "21310001", "71230002", "58132001", "52248002", "71240001", "89206001", "21326001", "21527001", "52269001", "58145002", "71267001", "58149001", "71105001", "21386001", "21395001", "71289001", "89260001", "21425001", "58177001", "71320001", "52348003", "21454001", "89279002", "58199001", "21131001", "71340002", "21501003", "21503001", "58218006", "21519001", "89365001", "52450002", "21579001", "21584001", "89380001", "21603001", "71523001", "89333001", "89273001", "21564001", "71491001", "52447001", "89349005", "21561003", "71464001", "71482001", "21633002", "21638002", "89418007", "71541001", "52332001", "71558001", "58304005", "52528001", "52529001", "71589001" ];
+ const SECTEURS = {
+    dijon: {
+      nom: "MIR 21 (Dijon)",
+      hasTerrain: true,
+      deps: ["21", "52", "58", "71", "89"],
+      stations: [
+        "89003001", "89014001", "21567001", "52023002", "71014004", "89295001", "89053001", "58019001", "71022003", "58023001",
+        "21056001", "21065001", "71056003", "52074002", "21116002", "89068001", "71081001", "89086001", "71106001", "58061001",
+        "58062001", "21154001", "58079004", "52145001", "89131001", "89133001", "21231001", "21473001", "58106005", "71190001",
+        "52197003", "89173001", "89192001", "21310001", "71230002", "58132001", "52248002", "71240001", "89206001", "21326001",
+        "21527001", "52269001", "58145002", "71267001", "58149001", "71105001", "21386001", "21395001", "71289001", "89260001",
+        "21425001", "58177001", "71320001", "52348003", "21454001", "89279002", "58199001", "21131001", "71340002", "21501003",
+        "21503001", "58218006", "21519001", "89365001", "52450002", "21579001", "21584001", "89380001", "21603001", "71523001",
+        "89333001", "89273001", "21564001", "71491001", "52447001", "89349005", "21561003", "71464001", "71482001", "21633002",
+        "21638002", "89418007", "71541001", "52332001", "71558001", "58304005", "52528001", "52529001", "71589001"
+      ]
+    },
+    besancon: {
+      nom: "MIR Besançon",
+      hasTerrain: false,
+      deps: ["25", "39", "70", "88", "90"],
+      stations: [
+        "25410001", "25170001", "70006001", "39013004", "25021001", "70283006", "90065003", "25047001", "70061002", "25056001",
+        "25087002", "70104001", "39097003", "70132001", "25127001", "39156001", "39159002", "70165001", "70168001", "25223002",
+        "39177001", "39198001", "25219002", "25222001", "70229001", "88176003", "70245003", "39235001", "70261001", "90052002",
+        "25285001", "90056002", "25494001", "25320001", "39225002", "39240001", "25512001", "25254001", "25334001", "39362001",
+        "70473001", "25356003", "25372001", "25413001", "25453001", "70414001", "25462001", "70447002", "25529002", "90090001",
+        "39526003", "70545001", "70550001", "25621001", "70561002"
+      ]
+    },
+    troyes: {
+      nom: "MIR Troyes",
+      hasTerrain: false,
+      deps: ["02", "08", "10", "51", "52", "89"],
+      stations: [
+        "10002001", "51015001", "10021001", "08046001", "10042001", "52055001", "02094001", "52061002", "10057001", "08089003",
+        "10070001", "08105005", "52114001", "52469001", "10099002", "52123003", "51153001", "10119001", "51210001", "10130001",
+        "08145001", "51237002", "51262001", "10166002", "51298001", "08239001", "08244001", "08248002", "08116001", "08254002",
+        "08255001", "52294001", "10228002", "10238001", "10241001", "08296002", "51388003", "10261001", "51449002", "10323001",
+        "08401001", "89387002", "08419001", "51545001", "89342001", "52448001", "10350001", "10030001", "51588001", "51590002",
+        "51595002", "10401001", "10419001"
+      ]
+    },
+    nancy: {
+      nom: "MIR Nancy",
+      hasTerrain: false,
+      deps: ["52", "54", "55", "57", "88"],
+      stations: [
+        "54244001", "88257001", "57251001", "55014001", "54040001", "88033002", "55041001", "55060002", "57730001", "55067001",
+        "55073001", "88081004", "52084002", "88095003", "55108004", "52131002", "55123002", "55129001", "88147001", "54171001",
+        "88136001", "55179001", "54181001", "54182001", "88196009", "88201003", "57253001", "57322001", "55248001", "88248001",
+        "57357002", "88075005", "88399001", "88487003", "57395001", "88271001", "54322001", "57019001", "55328001", "57039001",
+        "57465001", "57469002", "55364001", "54526001", "54405001", "57509002", "55386002", "54407001", "57524001", "88340001",
+        "54415001", "57550001", "57557001", "88383001", "57587003", "88393003", "55443001", "88402002", "88408002", "52443001",
+        "57644001", "55484001", "54481001", "88430001", "55517002", "57623003", "88486003", "57689001", "55531001", "54582001",
+        "57740001"
+      ]
+    },
+    strasbourg: {
+      nom: "MIR Strasbourg",
+      hasTerrain: false,
+      deps: ["57", "67", "68", "90"],
+      stations: [
+        "68066006", "68297001", "67027001", "67029001", "67067001", "57119001", "68062001", "68205001", "67083002", "90035001",
+        "67115001", "67126002", "90044001", "68102001", "67165006", "68112005", "67180001", "68165001", "68171002", "67210002",
+        "68188002", "68190001", "68247003", "57489001", "68224006", "68226005", "68231001", "90074001", "68247001", "68249002",
+        "57168001", "68287001", "67443001", "67462004", "68307001", "67482001", "67124001", "68338001", "67498001", "67507003",
+        "57732001", "67516001", "67122001"
+      ]
+    }
+  };
 
-  function estCible(id) { if (!id) return false; return STATIONS_CIBLES.includes(String(id).trim()); }
+  window.secteurActif = "dijon";
+
+  function getSecteurActif() {
+    return SECTEURS[window.secteurActif] || SECTEURS.dijon;
+  }
+
+  function estCible(id) {
+    if (!id) return false;
+    return getSecteurActif().stations.includes(String(id).trim());
+  }
+
+  function appliquerInterfaceSecteur() {
+    const sec = getSecteurActif();
+    document.title = `Diag SA NEXT - ${sec.nom}`;
+    const sousTitre = document.getElementById("sousTitreSecteur");
+    if (sousTitre) sousTitre.textContent = `Supervision — ${sec.nom}`;
+    const sel = document.getElementById("selectSecteurHeader");
+    if (sel) sel.value = window.secteurActif;
+
+    // Masquage automatique du mode Terrain hors Dijon
+    const btnTerrain = document.getElementById("btnBasculerTerrain");
+    if (btnTerrain) {
+      btnTerrain.style.display = sec.hasTerrain ? "inline-block" : "none";
+    }
+    if (!sec.hasTerrain && window.modeActuel === "terrain") {
+      window.basculerMode();
+    }
+  }
+
+  window.choisirSecteurInitial = function(idSecteur) {
+    if (!SECTEURS[idSecteur]) return;
+    window.secteurActif = idSecteur;
+    localStorage.setItem("diag_secteur", idSecteur);
+    document.getElementById("modalChoixSecteur").style.display = "none";
+    appliquerInterfaceSecteur();
+    lancerAppliApresChoixSecteur();
+  };
+
+  window.changerSecteur = function(idSecteur) {
+    if (!SECTEURS[idSecteur] || idSecteur === window.secteurActif) return;
+    window.secteurActif = idSecteur;
+    localStorage.setItem("diag_secteur", idSecteur);
+    // Met à jour l'URL discrètement sans recharger la page
+    const url = new URL(window.location);
+    url.searchParams.set("secteur", idSecteur);
+    window.history.replaceState({}, "", url);
+
+    appliquerInterfaceSecteur();
+    // Réinitialise les caches en mémoire vive avant de charger le nouveau secteur
+    window.stationsCache = {};
+    window.stationsCoordCache = {};
+    window.stationsMetaCache = {};
+    scannerRegion(false);
+  };
 
   // ==== FONCTIONS RADAR ====
   window.radarLayers = []; window.radarTimestamps = []; window.radarIndex = 0; window.radarInterval = null; window.radarActif = true; window.radarTimeControl = null;
@@ -599,17 +814,17 @@
       return null;
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
-    const cacheStockeInitial = localStorage.getItem("meteo_cache_mir21_final");
+ function lancerAppliApresChoixSecteur() {
+    const cacheStockeInitial = localStorage.getItem(`meteo_cache_${window.secteurActif}_final`);
     if (cacheStockeInitial) {
-        try {
-            JSON.parse(cacheStockeInitial).forEach(item => { 
-                if (estCible(item.station.id) || estCible(item.station.numer_sta)) { 
-                    window.stationsCache[item.station.id] = item.obs; 
-                    window.stationsMetaCache[item.station.id] = { nom: item.station.nom, lettre: item.station.nom ? item.station.nom.charAt(0).toUpperCase() : '?' };
-                }
-            });
-        } catch(e){}
+      try {
+        JSON.parse(cacheStockeInitial).forEach(item => {
+          if (estCible(item.station.id) || estCible(item.station.numer_sta)) {
+            window.stationsCache[item.station.id] = item.obs;
+            window.stationsMetaCache[item.station.id] = { nom: item.station.nom, lettre: item.station.nom ? item.station.nom.charAt(0).toUpperCase() : '?' };
+          }
+        });
+      } catch(e){}
     }
     const cleSaisie = document.getElementById("apikey").value.trim();
     const cleSauvegardee = localStorage.getItem("monApiKeyMeteo");
@@ -617,22 +832,50 @@
     if (cleCheckWX) document.getElementById("apikeyCheckWX").value = cleCheckWX;
     if (cleSaisie && cleSaisie !== "") {
       localStorage.setItem("monApiKeyMeteo", cleSaisie);
-      document.getElementById("configCard").style.display = "none"; scannerRegion(false);
+      document.getElementById("configCard").style.display = "none";
+      scannerRegion(false);
     } else if (cleSauvegardee) {
       document.getElementById("apikey").value = cleSauvegardee;
-      document.getElementById("configCard").style.display = "none"; scannerRegion(false);
+      document.getElementById("configCard").style.display = "none";
+      scannerRegion(false);
     } else {
       document.getElementById("configCard").style.display = "block";
     }
-  });
+  }
 
+  document.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const secteurUrl = params.get("secteur")?.toLowerCase();
+    const secteurSauvegarde = localStorage.getItem("diag_secteur");
+
+    if (secteurUrl && SECTEURS[secteurUrl]) {
+      window.secteurActif = secteurUrl;
+      localStorage.setItem("diag_secteur", secteurUrl);
+      appliquerInterfaceSecteur();
+      lancerAppliApresChoixSecteur();
+    } else if (secteurSauvegarde && SECTEURS[secteurSauvegarde]) {
+      window.secteurActif = secteurSauvegarde;
+      appliquerInterfaceSecteur();
+      lancerAppliApresChoixSecteur();
+    } else {
+      // Premier lancement : affichage de la modale de choix
+      document.getElementById("modalChoixSecteur").style.display = "flex";
+    }
+  });
   window.modifierApi = function() {
     localStorage.removeItem("monApiKeyMeteo");
     document.getElementById("apikey").value = ""; document.getElementById("configCard").style.display = "block";
     document.getElementById("zoneReseau").style.display = "none"; document.getElementById("zoneDetailContainer").style.display = "none";
   };
 
-  const ICAO_MAPPING = { "LONGVIC": "LFSD", "OUGES": "LFSD", "AUXERRE": "LFLA", "CHALON": "LFLH", "MACON": "LFLM", "ST YAN": "LFLN", "SAINT YAN": "LFLN", "TROYES": "LFQB", "LANGRES": "LFSH", "BESANCON": "LFSA" };
+  const ICAO_MAPPING = {
+    "LONGVIC": "LFSD", "OUGES": "LFSD", "AUXERRE": "LFLA", "CHALON": "LFLH", "MACON": "LFLM",
+    "ST YAN": "LFLN", "SAINT YAN": "LFLN", "LANGRES": "LFSH",
+    "BESANCON": "LFSA", "LUXEUIL": "LFSX", "TAVAUX": "LFGJ",
+    "TROYES": "LFQB", "REIMS": "LFQA", "VATRY": "LFOK", "ST-DIZIER": "LFSI", "CHARLEVILLE": "LFQV",
+    "METZ-NANCY": "LFJL", "NANCY-ESSEY": "LFSN", "NANCY-OCHEY": "LFSO", "MIRECOURT": "LFSG",
+    "STRASBOURG-ENTZHEIM": "LFST", "BALE-MULHOUSE": "LFSB", "COLMAR": "LFGA"
+  };
   function getIcao(nom) {
       if(!nom) return null; const n = nom.toUpperCase();
       for (let key in ICAO_MAPPING) { if (n.includes(key)) return ICAO_MAPPING[key]; } return null;
@@ -793,7 +1036,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
                 });
              });
              // Si toutes les stations cibles ont déjà une température récente, inutile de continuer
-             const toutesTrouvees = STATIONS_CIBLES.every(id => parStation[id] && !estValeurManquante(parStation[id].t));
+            const toutesTrouvees = getSecteurActif().stations.every(id => parStation[id] && !estValeurManquante(parStation[id].t));
              if (toutesTrouvees) break;
            }
         }
@@ -835,7 +1078,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
     }
     window.marqueursLeaflet = {}; setTimeout(() => window.carteReseau.invalidateSize(), 100);
 
-    const cacheKey = "meteo_cache_mir21_final"; const cacheTimeKey = "meteo_cache_time_mir21_final"; const maintenantMs = Date.now();
+    const cacheKey = `meteo_cache_${window.secteurActif}_final`; const cacheTimeKey = `meteo_cache_time_${window.secteurActif}_final`; const maintenantMs = Date.now();
 
     if (!forcerRafraichissement && localStorage.getItem(cacheKey) && (maintenantMs - parseInt(localStorage.getItem(cacheTimeKey)) < 15 * 60 * 1000)) {
       JSON.parse(localStorage.getItem(cacheKey)).forEach(item => {
@@ -859,7 +1102,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
       return;
     }
 
-    const DEP_CIBLES = ["21", "52", "58", "71", "89"]; let toutesLesStations = []; let erreursDept = [];
+    const DEP_CIBLES = getSecteurActif().deps; let toutesLesStations = []; let erreursDept = [];
 
     const requetesListes = DEP_CIBLES.map(async (code) => {
       try {
