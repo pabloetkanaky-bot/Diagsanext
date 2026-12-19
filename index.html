@@ -254,6 +254,49 @@
     @media (max-width: 768px) {
       .select-secteur { padding: 6px 8px; font-size: 11px; }
     }
+   /* Mini-carte Leaflet dans la modale */
+    .modal-secteur-box { max-width: 520px; }
+    #mapChoixSecteur {
+      width: 100%;
+      height: 350px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 10px;
+      z-index: 1;
+    }
+    .mir-pill {
+      background: #0056b3;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s;
+      display: inline-block;
+      transform: translate(-50%, -50%);
+    }
+    .mir-pill:hover {
+      background: #10b981;
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+    .btn-fermer-modale {
+      margin-top: 8px;
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      width: auto;
+    }
+    .btn-fermer-modale:hover { background: #f1f5f9; color: #0f172a; }
   </style>
 </head>
 <body class="bg-sunny">
@@ -267,27 +310,18 @@
     </div>
   </div>
   <div class="header-actions">
-    <select id="selectSecteurHeader" class="select-secteur" onchange="changerSecteur(this.value)" title="Changer de secteur">
-      <option value="dijon">📍 MIR 21 (Dijon)</option>
-      <option value="besancon">📍 MIR Besançon</option>
-      <option value="troyes">📍 MIR Troyes</option>
-      <option value="nancy">📍 MIR Nancy</option>
-      <option value="strasbourg">📍 MIR Strasbourg</option>
-    </select>
+    <button class="select-secteur" onclick="ouvrirModaleSecteur(true)" title="Changer de secteur">🗺️ Secteur</button>
     <button id="btnBasculerTerrain" class="btn-toggle-app" onclick="basculerMode()">Mode Terrain 📍</button>
   </div>
 </div>
 
-<!-- MODALE CHOIX DE SECTEUR AU DÉMARRAGE -->
+<!-- MODALE CHOIX DE SECTEUR (CARTE LEAFLET) -->
 <div id="modalChoixSecteur" class="modal-secteur-overlay">
   <div class="modal-secteur-box">
     <h2>🌍 Choisissez votre secteur</h2>
-    <p style="font-size: 13px; color: #475569; margin-bottom: 18px;">Votre choix sera mémorisé. Vous pourrez basculer de secteur à tout moment depuis le haut de l'écran.</p>
-    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('dijon')">MIR 21 — Dijon <span class="badge-nb">89 stations</span></button>
-    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('besancon')">MIR Besançon <span class="badge-nb">55 stations</span></button>
-    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('troyes')">MIR Troyes <span class="badge-nb">53 stations</span></button>
-    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('nancy')">MIR Nancy <span class="badge-nb">71 stations</span></button>
-    <button class="btn-choix-secteur" onclick="choisirSecteurInitial('strasbourg')">MIR Strasbourg <span class="badge-nb">43 stations</span></button>
+    <p style="font-size: 13px; color: #475569; margin: 0 0 12px;">Cliquez sur votre MIR sur la carte (votre choix sera mémorisé).</p>
+    <div id="mapChoixSecteur"></div>
+    <button id="btnFermerModaleSecteur" class="btn-fermer-modale" style="display:none;" onclick="document.getElementById('modalChoixSecteur').style.display='none'">Annuler</button>
   </div>
 </div>
 <div class="container">
@@ -628,15 +662,55 @@
     }
   }
 
-  window.choisirSecteurInitial = function(idSecteur) {
+ window.choisirSecteurInitial = function(idSecteur) {
     if (!SECTEURS[idSecteur]) return;
     window.secteurActif = idSecteur;
     localStorage.setItem("diag_secteur", idSecteur);
     document.getElementById("modalChoixSecteur").style.display = "none";
+    window.stationsCache = {};
+    window.stationsCoordCache = {};
+    window.stationsMetaCache = {};
     appliquerInterfaceSecteur();
     lancerAppliApresChoixSecteur();
   };
+window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
+    document.getElementById("btnFermerModaleSecteur").style.display = afficherAnnuler ? "inline-block" : "none";
+    document.getElementById("modalChoixSecteur").style.display = "flex";
 
+    if (!window.carteChoixSecteur) {
+        window.carteChoixSecteur = L.map('mapChoixSecteur', {
+        center: [47.95, 5.9],
+        zoom: 7,
+        zoomControl: true,
+        attributionControl: false
+      });
+
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 12,
+        minZoom: 5
+      }).addTo(window.carteChoixSecteur);
+
+      const pinsMir = [
+        { id: "dijon",      label: "Dijon (89)",      coords: [47.32, 5.04] },
+        { id: "besancon",   label: "Besançon (55)",   coords: [47.24, 6.02] },
+        { id: "troyes",     label: "Troyes (53)",     coords: [48.30, 4.07] },
+        { id: "nancy",      label: "Nancy (71)",      coords: [48.69, 6.18] },
+        { id: "strasbourg", label: "Strasbourg (43)", coords: [48.57, 7.75] }
+      ];
+
+      pinsMir.forEach(p => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="mir-pill">${p.label}</div>`,
+          iconSize: [0, 0]
+        });
+        L.marker(p.coords, { icon }).addTo(window.carteChoixSecteur)
+          .on('click', () => choisirSecteurInitial(p.id));
+      });
+    }
+
+    setTimeout(() => window.carteChoixSecteur.invalidateSize(), 100);
+  };
   window.changerSecteur = function(idSecteur) {
     if (!SECTEURS[idSecteur] || idSecteur === window.secteurActif) return;
     window.secteurActif = idSecteur;
@@ -859,7 +933,7 @@
       lancerAppliApresChoixSecteur();
     } else {
       // Premier lancement : affichage de la modale de choix
-      document.getElementById("modalChoixSecteur").style.display = "flex";
+      ouvrirModaleSecteur(false);
     }
   });
   window.modifierApi = function() {
