@@ -433,21 +433,21 @@ def detecter_anomalies(stations):
                         "msg": f"Pyranomètre muet (0 vs {med_ray:.0f} J/cm² voisines)",
                     })
 
-        # 8. Trous horaires sur capteurs optionnels (rayonnement / insolation)
+        # 8. manques horaires sur capteurs optionnels (rayonnement / insolation)
         if st["completude"] >= 18:
             if 0 < st["heures_ray"] <= st["completude"] - 2:
                 manquantes = st["completude"] - st["heures_ray"]
                 st["anomalies"].append({
                     "type": "rayonnement",
                     "niveau": "rouge" if manquantes >= 6 else "orange",
-                    "msg": f"Trou rayonnement ({st['heures_ray']}/{st['completude']}h)",
+                    "msg": f"manque rayonnement ({st['heures_ray']}/{st['completude']}h)",
                 })
             if 0 < st["heures_insolh"] <= st["completude"] - 2:
                 manquantes = st["completude"] - st["heures_insolh"]
                 st["anomalies"].append({
                     "type": "insolation",
                     "niveau": "rouge" if manquantes >= 6 else "orange",
-                    "msg": f"Trou insolation ({st['heures_insolh']}/{st['completude']}h)",
+                    "msg": f"manque insolation ({st['heures_insolh']}/{st['completude']}h)",
                 })
 
         if st["anomalies"]:
