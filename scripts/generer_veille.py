@@ -66,7 +66,7 @@ def collecter_obs_veille(date_cible_str):
     echecs_consecutifs = 0
 
     for dept in DEPTS:
-        url = f"{BASE_OBS_URL}?id_departement={dept}&format=csv"
+        url = f"{BASE_OBS_URL}?id_departement={dept}&date={date_cible_str}T23:00:00Z&format=csv"
         try:
             texte = fetch_csv(url)
             echecs_consecutifs = 0
