@@ -243,7 +243,7 @@ def detecter_anomalies(stations, heures_utc):
 
    for st in liste:
        st["completude"] = len(st["heures"])
-        st["heures_manquantes"] = [
+       st["heures_manquantes"] = [
             datetime.strptime(dt_str, "%Y-%m-%dT%H:%M:%SZ")
             .replace(tzinfo=timezone.utc)
             .astimezone(TZ_PARIS)
