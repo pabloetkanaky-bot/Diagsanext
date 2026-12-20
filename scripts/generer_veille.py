@@ -3,6 +3,7 @@ import math
 import os
 import statistics
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -35,16 +36,20 @@ def ms_to_kmh(val):
 
 def fetch_json(url):
     req = urllib.request.Request(url, headers={"apikey": API_KEY, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", errors="ignore")[:200]
+        raise RuntimeError(f"HTTP {e.code} : {detail}")
 
 
 def collecter_obs_veille(date_cible_str):
-    """Récupère les paquets horaires pour chaque département et filtre sur J-1 (UTC)."""
+    """Récupère les paquets horaires (GeoJSON) pour chaque département et filtre sur J-1 (UTC)."""
     stations = {}
 
     for dept in DEPTS:
-        url = f"{BASE_OBS_URL}?id_departement={dept}&format=json"
+        url = f"{BASE_OBS_URL}?id_departement={dept}&format=geojson"
         try:
             data = fetch_json(url)
         except Exception as e:
@@ -52,65 +57,76 @@ def collecter_obs_veille(date_cible_str):
             time.sleep(0.7)
             continue
 
-        if isinstance(data, list):
-            for obs in data:
-                vtime = obs.get("validity_time", "")
-                if not vtime.startswith(date_cible_str):
-                    continue
+        # Extraction des observations depuis GeoJSON (FeatureCollection) ou liste JSON
+        items = data.get("features", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
 
-                sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "")
-                if not sid:
-                    continue
+        for item in items:
+            if isinstance(item, dict) and "properties" in item:
+                obs = item.get("properties") or {}
+                coords = (item.get("geometry") or {}).get("coordinates") or [None, None]
+                lon = coords[0] if len(coords) > 0 else obs.get("lon")
+                lat = coords[1] if len(coords) > 1 else obs.get("lat")
+            else:
+                obs = item
+                lat = obs.get("lat")
+                lon = obs.get("lon")
 
-                if sid not in stations:
-                    stations[sid] = {
-                        "id": sid,
-                        "dept": dept,
-                        "lat": obs.get("lat"),
-                        "lon": obs.get("lon"),
-                        "heures": set(),
-                        "tn": None,
-                        "h_tn": "",
-                        "tx": None,
-                        "h_tx": "",
-                        "raf_max": None,
-                        "h_raf": "",
-                        "pluie": 0.0,
-                        "pluie_radar": None,
-                        "heures_t": 0,
-                        "heures_rr": 0,
-                        "heures_vent": 0,
-                    }
+            vtime = str(obs.get("validity_time") or "")
+            if not vtime.startswith(date_cible_str):
+                continue
 
-                st = stations[sid]
-                heure = vtime[11:16]
-                st["heures"].add(vtime[:13])
+            sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "")
+            if not sid:
+                continue
 
-                t_min = k_to_c(obs.get("tn") if obs.get("tn") is not None else obs.get("t"))
-                t_max = k_to_c(obs.get("tx") if obs.get("tx") is not None else obs.get("t"))
-                if t_min is not None or t_max is not None:
-                    st["heures_t"] += 1
-                if t_min is not None and (st["tn"] is None or t_min < st["tn"]):
-                    st["tn"] = t_min
-                    st["h_tn"] = heure
-                if t_max is not None and (st["tx"] is None or t_max > st["tx"]):
-                    st["tx"] = t_max
-                    st["h_tx"] = heure
+            if sid not in stations:
+                stations[sid] = {
+                    "id": sid,
+                    "dept": dept,
+                    "lat": lat,
+                    "lon": lon,
+                    "heures": set(),
+                    "tn": None,
+                    "h_tn": "",
+                    "tx": None,
+                    "h_tx": "",
+                    "raf_max": None,
+                    "h_raf": "",
+                    "pluie": 0.0,
+                    "pluie_radar": None,
+                    "heures_t": 0,
+                    "heures_rr": 0,
+                    "heures_vent": 0,
+                }
 
-                raf_raw = obs.get("fxi") if obs.get("fxi") is not None else obs.get("fxy")
-                raf = ms_to_kmh(raf_raw)
-                if raf is not None:
-                    st["heures_vent"] += 1
-                    if st["raf_max"] is None or raf > st["raf_max"]:
-                        st["raf_max"] = raf
-                        st["h_raf"] = heure
+            st = stations[sid]
+            heure = vtime[11:16]
+            st["heures"].add(vtime[:13])
 
-                rr = obs.get("rr1")
-                if rr is not None:
-                    st["heures_rr"] += 1
-                    st["pluie"] = round(st["pluie"] + float(rr), 1)
+            t_min = k_to_c(obs.get("tn") if obs.get("tn") is not None else obs.get("t"))
+            t_max = k_to_c(obs.get("tx") if obs.get("tx") is not None else obs.get("t"))
+            if t_min is not None or t_max is not None:
+                st["heures_t"] += 1
+            if t_min is not None and (st["tn"] is None or t_min < st["tn"]):
+                st["tn"] = t_min
+                st["h_tn"] = heure
+            if t_max is not None and (st["tx"] is None or t_max > st["tx"]):
+                st["tx"] = t_max
+                st["h_tx"] = heure
 
-        # Pause de 0.7s pour rester largement sous le quota de 100 req/min
+            raf_raw = obs.get("fxi") if obs.get("fxi") is not None else obs.get("fxy")
+            raf = ms_to_kmh(raf_raw)
+            if raf is not None:
+                st["heures_vent"] += 1
+                if st["raf_max"] is None or raf > st["raf_max"]:
+                    st["raf_max"] = raf
+                    st["h_raf"] = heure
+
+            rr = obs.get("rr1")
+            if rr is not None:
+                st["heures_rr"] += 1
+                st["pluie"] = round(st["pluie"] + float(rr), 1)
+
         time.sleep(0.7)
 
     return stations
