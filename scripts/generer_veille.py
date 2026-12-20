@@ -241,7 +241,7 @@ def detecter_anomalies(stations, heures_utc):
     liste = list(stations.values())
     anomalies_globales = []
 
-   for st in liste:
+    for st in liste:
         st["completude"] = len(st["heures"])
         st["heures_manquantes"] = [
             datetime.strptime(dt_str, "%Y-%m-%dT%H:%M:%SZ")
