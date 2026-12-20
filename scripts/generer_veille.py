@@ -8,6 +8,9 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+TZ_PARIS = ZoneInfo("Europe/Paris")
 
 API_KEY = os.environ["METEOFRANCE_API_KEY"]
 
@@ -233,13 +236,21 @@ def temp_corrigee_altitude(t_voisine, alt_voisine, alt_station):
     return t_voisine - (alt_station - alt_voisine) * GRADIENT_C_PAR_M
 
 
-def detecter_anomalies(stations):
+def detecter_anomalies(stations, heures_utc):
     """Compare chaque station à ses voisines (<= 80 km) et détecte les capteurs figés ou en dérive."""
     liste = list(stations.values())
     anomalies_globales = []
 
-    for st in liste:
-        st["completude"] = len(st["heures"])
+   for st in liste:
+       st["completude"] = len(st["heures"])
+        st["heures_manquantes"] = [
+            datetime.strptime(dt_str, "%Y-%m-%dT%H:%M:%SZ")
+            .replace(tzinfo=timezone.utc)
+            .astimezone(TZ_PARIS)
+            .strftime("%Hh")
+            for dt_str in heures_utc
+            if dt_str[:13] not in st["heures"]
+        ]
         st["u_min"] = min(st["vals_u"]) if st["vals_u"] else None
         st["u_med"] = round(statistics.median(st["vals_u"]), 1) if st["vals_u"] else None
         st["pmer_med"] = round(statistics.median(st["vals_pmer"]), 1) if st["vals_pmer"] else None
@@ -250,10 +261,12 @@ def detecter_anomalies(stations):
         # 0. Complétude globale
         if st["completude"] < 24:
             niv = "rouge" if st["completude"] <= 18 else "orange"
+            manques = st["heures_manquantes"]
+            detail = f" ({', '.join(manques)})" if 0 < len(manques) <= 6 else ""
             st["anomalies"].append({
                 "type": "completude",
                 "niveau": niv,
-                "msg": f"Complétude {st['completude']}/24h",
+                "msg": f"Complétude {st['completude']}/24h{detail}",
             })
 
         # Capteurs figés (indépendant des voisines)
@@ -433,21 +446,21 @@ def detecter_anomalies(stations):
                         "msg": f"Pyranomètre muet (0 vs {med_ray:.0f} J/cm² voisines)",
                     })
 
-        # 8. manques horaires sur capteurs optionnels (rayonnement / insolation)
+        # 8. Manques horaires sur capteurs optionnels (rayonnement / insolation)
         if st["completude"] >= 18:
             if 0 < st["heures_ray"] <= st["completude"] - 2:
                 manquantes = st["completude"] - st["heures_ray"]
                 st["anomalies"].append({
                     "type": "rayonnement",
                     "niveau": "rouge" if manquantes >= 6 else "orange",
-                    "msg": f"manque rayonnement ({st['heures_ray']}/{st['completude']}h)",
+                    "msg": f"Manque rayonnement ({st['heures_ray']}/{st['completude']}h)",
                 })
             if 0 < st["heures_insolh"] <= st["completude"] - 2:
                 manquantes = st["completude"] - st["heures_insolh"]
                 st["anomalies"].append({
                     "type": "insolation",
                     "niveau": "rouge" if manquantes >= 6 else "orange",
-                    "msg": f"manque insolation ({st['heures_insolh']}/{st['completude']}h)",
+                    "msg": f"Manque insolation ({st['heures_insolh']}/{st['completude']}h)",
                 })
 
         if st["anomalies"]:
@@ -472,7 +485,7 @@ def main():
     date_str = (now_utc - timedelta(days=1)).strftime("%Y-%m-%d")
 
     stations = collecter_obs_24h(heures_utc)
-    liste_stations, anomalies = detecter_anomalies(stations)
+    liste_stations, anomalies = detecter_anomalies(stations, heures_utc)
 
     sortie = {
         "date_veille": date_str,
