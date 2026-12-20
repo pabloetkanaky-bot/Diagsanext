@@ -297,6 +297,79 @@
       width: auto;
     }
     .btn-fermer-modale:hover { background: #f1f5f9; color: #0f172a; }
+/* === TABLEAU VEILLE : COLONNE STATION FIGÉE + COMPACT MOBILE === */
+    #contenuVeille {
+      max-height: 70vh;
+      overflow: auto;
+    }
+    #contenuVeille table.reseau th,
+    #contenuVeille table.reseau td {
+      padding: 7px 8px;
+      font-size: 12px;
+      line-height: 1.25;
+    }
+    #contenuVeille table.reseau th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background-color: #003366;
+    }
+    #contenuVeille table.reseau th:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background-color: #00264d;
+    }
+    #contenuVeille table.reseau td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background-color: #f8fafc;
+      color: #0f172a;
+      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.12);
+    }
+    #contenuVeille table.reseau tr:nth-child(even) td:first-child {
+      background-color: #eef2f6;
+    }
+    .veille-badge {
+      display: inline-block;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      margin: 1px 2px;
+      white-space: nowrap;
+    }
+    .veille-manques {
+      font-size: 10px;
+      font-weight: 700;
+      color: #b91c1c;
+      margin-top: 2px;
+      white-space: normal;
+      line-height: 1.15;
+    }
+
+    @media (max-width: 768px) {
+      #contenuVeille table.reseau th,
+      #contenuVeille table.reseau td {
+        padding: 4px 5px;
+        font-size: 10.5px;
+      }
+      #contenuVeille table.reseau th:first-child,
+      #contenuVeille table.reseau td:first-child {
+        max-width: 105px;
+        min-width: 90px;
+        font-size: 10px;
+        word-break: break-word;
+      }
+      .veille-badge {
+        font-size: 9.5px;
+        padding: 1px 4px;
+      }
+      .veille-manques {
+        font-size: 9px;
+      }
+    }
   </style>
 </head>
 <body class="bg-sunny">
@@ -2685,7 +2758,7 @@ document.getElementById('blocBtnContacts').style.display = 'none';
           const aVide = va === null || va === undefined;
           const bVide = vb === null || vb === undefined;
           if (aVide && bVide) return 0;
-          if (aVide) return 1;  // Les "—" restent toujours en bas
+          if (aVide) return 1;
           if (bVide) return -1;
           return (va - vb) * dir;
       });
@@ -2700,12 +2773,12 @@ document.getElementById('blocBtnContacts').style.display = 'none';
 
       let html = `<table class="reseau"><thead><tr>
           ${thClick('nom', 'Station')}
-          ${thClick('completude', 'Complétude')}
+          ${thClick('anomalies', 'Anomalies détectées')}
           ${thClick('tn', 'Tn')}
           ${thClick('tx', 'Tx')}
           ${thClick('pluie', 'Pluie')}
           ${thClick('raf_max', 'Raf. max')}
-          ${thClick('anomalies', 'Anomalies détectées')}
+          ${thClick('completude', 'Complétude')}
       </tr></thead><tbody>`;
 
       aAfficher.forEach(s => {
@@ -2714,27 +2787,34 @@ document.getElementById('blocBtnContacts').style.display = 'none';
           const nomEchappe = nom.replace(/'/g, "\\'");
           const lienStation = meta
               ? `<a href="#" onclick="basculerVeille(); lancerDetailsStation('${s.id}', '${nomEchappe}', ''); return false;" style="color:var(--primary-color); text-decoration:none; font-weight:800;">${nom} (${s.id})</a>`
-              : `<strong>${nom}</strong> <span style="font-size:11px; color:#475569;">(${s.dept})</span>`;
+              : `<strong>${nom}</strong> <span style="font-size:10px; color:#475569;">(${s.dept})</span>`;
 
           const badges = (s.anomalies || []).length === 0
               ? `<span style="color:#047857; font-weight:700;">✅ OK</span>`
               : s.anomalies.map(a => {
                   const bg = a.niveau === 'rouge' ? 'rgba(239,68,68,0.2)' : 'rgba(245,158,11,0.25)';
-                  const col = a.niveau === 'rouge' ? '#b91c1c' : '#b45309';
+                  const colTxt = a.niveau === 'rouge' ? '#b91c1c' : '#b45309';
                   const bord = a.niveau === 'rouge' ? '#ef4444' : '#f59e0b';
-                  return `<span style="display:inline-block; background:${bg}; color:${col}; border:1px solid ${bord}; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700; margin:2px;">${a.msg}</span>`;
+                  return `<span class="veille-badge" style="background:${bg}; color:${colTxt}; border:1px solid ${bord};">${a.msg}</span>`;
               }).join('');
+
+          const manques = Array.isArray(s.heures_manquantes) ? s.heures_manquantes : [];
+          let manquesHtml = '';
+          if (manques.length > 0) {
+              const apercu = manques.length <= 6 ? manques.join(', ') : `${manques.slice(0, 5).join(', ')} (+${manques.length - 5})`;
+              manquesHtml = `<div class="veille-manques">${apercu}</div>`;
+          }
 
           const compClass = s.completude <= 18 ? 'cell-fault' : (s.completude < 24 ? 'cell-warn' : 'cell-ok');
 
           html += `<tr>
               <td style="text-align:left; white-space:normal;">${lienStation}</td>
-              <td class="${compClass}">${s.completude}/24h</td>
+              <td style="text-align:left; white-space:normal;">${badges}</td>
               <td>${s.tn !== null && s.tn !== undefined ? s.tn + ' °C' : '—'}</td>
               <td>${s.tx !== null && s.tx !== undefined ? s.tx + ' °C' : '—'}</td>
               <td>${s.pluie !== null && s.pluie !== undefined ? s.pluie + ' mm' : '—'}</td>
               <td>${s.raf_max !== null && s.raf_max !== undefined ? s.raf_max + ' km/h' : '—'}</td>
-              <td style="text-align:left; white-space:normal;">${badges}</td>
+              <td class="${compClass}">${s.completude}/24h${manquesHtml}</td>
           </tr>`;
       });
 
