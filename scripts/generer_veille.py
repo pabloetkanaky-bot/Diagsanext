@@ -242,8 +242,8 @@ def detecter_anomalies(stations, heures_utc):
     anomalies_globales = []
 
    for st in liste:
-       st["completude"] = len(st["heures"])
-       st["heures_manquantes"] = [
+        st["completude"] = len(st["heures"])
+        st["heures_manquantes"] = [
             datetime.strptime(dt_str, "%Y-%m-%dT%H:%M:%SZ")
             .replace(tzinfo=timezone.utc)
             .astimezone(TZ_PARIS)
@@ -254,7 +254,6 @@ def detecter_anomalies(stations, heures_utc):
         st["u_min"] = min(st["vals_u"]) if st["vals_u"] else None
         st["u_med"] = round(statistics.median(st["vals_u"]), 1) if st["vals_u"] else None
         st["pmer_med"] = round(statistics.median(st["vals_pmer"]), 1) if st["vals_pmer"] else None
-
     for st in liste:
         st["anomalies"] = []
 
