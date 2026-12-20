@@ -11,12 +11,6 @@ from datetime import datetime, timedelta, timezone
 
 API_KEY = os.environ["METEOFRANCE_API_KEY"]
 
-# Secteur + départements limitrophes (18 départements x 24h ≈ 5 min)
-DEPTS = [
-    "21", "52", "58", "71", "89",
-    "01", "03", "10", "18", "39", "42", "45", "51", "55", "69", "70", "77", "88",
-]
-
 BASE_OBS_URL = "https://public-api.meteofrance.fr/public/DPPaquetObs/v1/paquet/stations/horaire"
 
 
@@ -57,7 +51,7 @@ def fetch_csv(url, retries=2):
     req = urllib.request.Request(url, headers={"apikey": API_KEY, "Accept": "*/*"})
     for tentative in range(retries):
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=45) as resp:
                 return resp.read().decode("utf-8", errors="replace")
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", errors="ignore")[:300]
@@ -73,91 +67,94 @@ def fetch_csv(url, retries=2):
 
 
 def collecter_obs_24h(heures_utc):
-    """Récupère les 24 dernières heures pleines (CSV) pour chaque département."""
+    """Récupère les 24 dernières heures pleines (1 appel/heure = France entière)."""
     stations = {}
     echecs_consecutifs = 0
 
     for dt_str in heures_utc:
-        for dept in DEPTS:
-            url = f"{BASE_OBS_URL}?id_departement={dept}&date={dt_str}&format=csv"
-            try:
-                texte = fetch_csv(url)
-                echecs_consecutifs = 0
-            except Exception as e:
-                print(f"[WARN] {dt_str} dept {dept} : {e}", flush=True)
-                echecs_consecutifs += 1
-                if echecs_consecutifs >= 5 and not stations:
-                    print("[STOP] 5 échecs d'affilée au démarrage, arrêt rapide.", flush=True)
-                    return stations
-                time.sleep(0.7)
+        # id_departement=21 est laissé pour satisfaire le contrôle API, qui renvoie tout le réseau
+        url = f"{BASE_OBS_URL}?id_departement=21&date={dt_str}&format=csv"
+        try:
+            texte = fetch_csv(url)
+            echecs_consecutifs = 0
+        except Exception as e:
+            print(f"[WARN] {dt_str} : {e}", flush=True)
+            echecs_consecutifs += 1
+            if echecs_consecutifs >= 3 and not stations:
+                print("[STOP] 3 échecs d'affilée au démarrage, arrêt rapide.", flush=True)
+                return stations
+            time.sleep(0.7)
+            continue
+
+        premiere_ligne = texte.splitlines()[0] if texte else ""
+        delim = ";" if ";" in premiere_ligne else ","
+        reader = csv.DictReader(io.StringIO(texte), delimiter=delim)
+
+        for obs in reader:
+            vtime = str(obs.get("validity_time") or "").strip()
+            if not vtime:
                 continue
 
-            premiere_ligne = texte.splitlines()[0] if texte else ""
-            delim = ";" if ";" in premiere_ligne else ","
-            reader = csv.DictReader(io.StringIO(texte), delimiter=delim)
+            sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "").strip()
+            if not sid:
+                continue
 
-            for obs in reader:
-                vtime = str(obs.get("validity_time") or "").strip()
-                if not vtime:
-                    continue
+            dept = sid[:2]
+            lat = to_float(obs.get("lat"))
+            lon = to_float(obs.get("lon"))
 
-                sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "").strip()
-                if not sid:
-                    continue
+            if sid not in stations:
+                stations[sid] = {
+                    "id": sid,
+                    "dept": dept,
+                    "lat": lat,
+                    "lon": lon,
+                    "heures": set(),
+                    "tn": None,
+                    "h_tn": "",
+                    "tx": None,
+                    "h_tx": "",
+                    "raf_max": None,
+                    "h_raf": "",
+                    "pluie": 0.0,
+                    "pluie_radar": None,
+                    "heures_t": 0,
+                    "heures_rr": 0,
+                    "heures_vent": 0,
+                }
 
-                lat = to_float(obs.get("lat"))
-                lon = to_float(obs.get("lon"))
+            st = stations[sid]
+            cle_heure = vtime[:13]
+            if cle_heure in st["heures"]:
+                continue  # Évite tout doublon sur une même heure
+            st["heures"].add(cle_heure)
+            heure = vtime[11:16]
 
-                if sid not in stations:
-                    stations[sid] = {
-                        "id": sid,
-                        "dept": dept,
-                        "lat": lat,
-                        "lon": lon,
-                        "heures": set(),
-                        "tn": None,
-                        "h_tn": "",
-                        "tx": None,
-                        "h_tx": "",
-                        "raf_max": None,
-                        "h_raf": "",
-                        "pluie": 0.0,
-                        "pluie_radar": None,
-                        "heures_t": 0,
-                        "heures_rr": 0,
-                        "heures_vent": 0,
-                    }
+            t_min = k_to_c(obs.get("tn") or obs.get("t"))
+            t_max = k_to_c(obs.get("tx") or obs.get("t"))
+            if t_min is not None or t_max is not None:
+                st["heures_t"] += 1
+            if t_min is not None and (st["tn"] is None or t_min < st["tn"]):
+                st["tn"] = t_min
+                st["h_tn"] = heure
+            if t_max is not None and (st["tx"] is None or t_max > st["tx"]):
+                st["tx"] = t_max
+                st["h_tx"] = heure
 
-                st = stations[sid]
-                heure = vtime[11:16]
-                st["heures"].add(vtime[:13])
+            raf = ms_to_kmh(obs.get("fxi") or obs.get("fxy"))
+            if raf is not None:
+                st["heures_vent"] += 1
+                if st["raf_max"] is None or raf > st["raf_max"]:
+                    st["raf_max"] = raf
+                    st["h_raf"] = heure
 
-                t_min = k_to_c(obs.get("tn") or obs.get("t"))
-                t_max = k_to_c(obs.get("tx") or obs.get("t"))
-                if t_min is not None or t_max is not None:
-                    st["heures_t"] += 1
-                if t_min is not None and (st["tn"] is None or t_min < st["tn"]):
-                    st["tn"] = t_min
-                    st["h_tn"] = heure
-                if t_max is not None and (st["tx"] is None or t_max > st["tx"]):
-                    st["tx"] = t_max
-                    st["h_tx"] = heure
-
-                raf = ms_to_kmh(obs.get("fxi") or obs.get("fxy"))
-                if raf is not None:
-                    st["heures_vent"] += 1
-                    if st["raf_max"] is None or raf > st["raf_max"]:
-                        st["raf_max"] = raf
-                        st["h_raf"] = heure
-
-                rr = to_float(obs.get("rr1"))
-                if rr is not None:
-                    st["heures_rr"] += 1
-                    st["pluie"] = round(st["pluie"] + rr, 1)
-
-            time.sleep(0.7)
+            rr = to_float(obs.get("rr1"))
+            if rr is not None:
+                st["heures_rr"] += 1
+                st["pluie"] = round(st["pluie"] + rr, 1)
 
         print(f"[INFO] {dt_str} terminée ({len(stations)} stations)", flush=True)
+        time.sleep(0.7)
 
     return stations
 
