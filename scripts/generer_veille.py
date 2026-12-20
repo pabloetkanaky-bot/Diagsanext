@@ -451,4 +451,44 @@ def detecter_anomalies(stations):
                 })
 
         if st["anomalies"]:
-            anomalies_globales.
+            anomalies_globales.append({
+                "id": st["id"],
+                "dept": st["dept"],
+                "anomalies": st["anomalies"],
+            })
+
+    # Nettoyage des listes temporaires pour garder un veille.json léger
+    for st in liste:
+        for cle_tmp in ("heures", "vals_t", "vals_u", "vals_pmer", "insolh_aberrant"):
+            st.pop(cle_tmp, None)
+
+    return liste, anomalies_globales
+
+
+def main():
+    now_utc = datetime.now(timezone.utc)
+    h_fin = now_utc.replace(minute=0, second=0, microsecond=0)
+    heures_utc = [(h_fin - timedelta(hours=i)).strftime("%Y-%m-%dT%H:00:00Z") for i in range(23, -1, -1)]
+    date_str = (now_utc - timedelta(days=1)).strftime("%Y-%m-%d")
+
+    stations = collecter_obs_24h(heures_utc)
+    liste_stations, anomalies = detecter_anomalies(stations)
+
+    sortie = {
+        "date_veille": date_str,
+        "periode_utc": f"{heures_utc[0]} -> {heures_utc[-1]}",
+        "genere_le_utc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "nb_stations": len(liste_stations),
+        "nb_anomalies": len(anomalies),
+        "anomalies": anomalies,
+        "stations": liste_stations,
+    }
+
+    with open("veille.json", "w", encoding="utf-8") as f:
+        json.dump(sortie, f, ensure_ascii=False, separators=(",", ":"))
+
+    print(f"OK : veille.json généré ({heures_utc[0]} -> {heures_utc[-1]}) : {len(liste_stations)} stations, {len(anomalies)} anomalies", flush=True)
+
+
+if __name__ == "__main__":
+    main()
