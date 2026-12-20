@@ -11,8 +11,12 @@ from datetime import datetime, timedelta, timezone
 
 API_KEY = os.environ["METEOFRANCE_API_KEY"]
 
-# Tous les départements de France métropolitaine (01 à 95 + Corse)
-DEPTS = [f"{i:02d}" for i in range(1, 96) if i != 20] + ["2A", "2B"]
+# Secteur + départements limitrophes (18 départements x 24h ≈ 5 min)
+DEPTS = [
+    "21", "52", "58", "71", "89",
+    "01", "03", "10", "18", "39", "42", "45", "51", "55", "69", "70", "77", "88",
+]
+HEURES = [f"{h:02d}:00:00Z" for h in range(24)]
 
 BASE_OBS_URL = "https://public-api.meteofrance.fr/public/DPPaquetObs/v1/paquet/stations/horaire"
 
@@ -50,99 +54,111 @@ def ms_to_kmh(val):
     return round(v * 3.6, 1) if v is not None else None
 
 
-def fetch_csv(url):
+def fetch_csv(url, retries=2):
     req = urllib.request.Request(url, headers={"apikey": API_KEY, "Accept": "*/*"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", errors="ignore")[:400]
-        raise RuntimeError(f"HTTP {e.code} : {detail}")
+    for tentative in range(retries):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", errors="ignore")[:300]
+            if e.code == 429 and tentative < retries - 1:
+                time.sleep(5)
+                continue
+            raise RuntimeError(f"HTTP {e.code} : {detail}")
+        except Exception as e:
+            if tentative < retries - 1:
+                time.sleep(2)
+                continue
+            raise e
 
 
 def collecter_obs_veille(date_cible_str):
-    """Récupère les paquets horaires (CSV) pour chaque département et filtre sur J-1 (UTC)."""
+    """Récupère les 24 heures (CSV) pour chaque département sur J-1 (UTC)."""
     stations = {}
     echecs_consecutifs = 0
 
-    for dept in DEPTS:
-        url = f"{BASE_OBS_URL}?id_departement={dept}&date={date_cible_str}T23:00:00Z&format=csv"
-        try:
-            texte = fetch_csv(url)
-            echecs_consecutifs = 0
-        except Exception as e:
-            print(f"[WARN] Échec département {dept} : {e}")
-            echecs_consecutifs += 1
-            if echecs_consecutifs >= 3 and not stations:
-                print("[STOP] 3 échecs d'affilée au démarrage, arrêt rapide.")
-                break
+    for h_str in HEURES:
+        for dept in DEPTS:
+            url = f"{BASE_OBS_URL}?id_departement={dept}&date={date_cible_str}T{h_str}&format=csv"
+            try:
+                texte = fetch_csv(url)
+                echecs_consecutifs = 0
+            except Exception as e:
+                print(f"[WARN] {h_str} dept {dept} : {e}", flush=True)
+                echecs_consecutifs += 1
+                if echecs_consecutifs >= 5 and not stations:
+                    print("[STOP] 5 échecs d'affilée au démarrage, arrêt rapide.", flush=True)
+                    return stations
+                time.sleep(0.7)
+                continue
+
+            premiere_ligne = texte.splitlines()[0] if texte else ""
+            delim = ";" if ";" in premiere_ligne else ","
+            reader = csv.DictReader(io.StringIO(texte), delimiter=delim)
+
+            for obs in reader:
+                vtime = str(obs.get("validity_time") or "").strip()
+                if not vtime.startswith(date_cible_str):
+                    continue
+
+                sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "").strip()
+                if not sid:
+                    continue
+
+                lat = to_float(obs.get("lat"))
+                lon = to_float(obs.get("lon"))
+
+                if sid not in stations:
+                    stations[sid] = {
+                        "id": sid,
+                        "dept": dept,
+                        "lat": lat,
+                        "lon": lon,
+                        "heures": set(),
+                        "tn": None,
+                        "h_tn": "",
+                        "tx": None,
+                        "h_tx": "",
+                        "raf_max": None,
+                        "h_raf": "",
+                        "pluie": 0.0,
+                        "pluie_radar": None,
+                        "heures_t": 0,
+                        "heures_rr": 0,
+                        "heures_vent": 0,
+                    }
+
+                st = stations[sid]
+                heure = vtime[11:16]
+                st["heures"].add(vtime[:13])
+
+                t_min = k_to_c(obs.get("tn") or obs.get("t"))
+                t_max = k_to_c(obs.get("tx") or obs.get("t"))
+                if t_min is not None or t_max is not None:
+                    st["heures_t"] += 1
+                if t_min is not None and (st["tn"] is None or t_min < st["tn"]):
+                    st["tn"] = t_min
+                    st["h_tn"] = heure
+                if t_max is not None and (st["tx"] is None or t_max > st["tx"]):
+                    st["tx"] = t_max
+                    st["h_tx"] = heure
+
+                raf = ms_to_kmh(obs.get("fxi") or obs.get("fxy"))
+                if raf is not None:
+                    st["heures_vent"] += 1
+                    if st["raf_max"] is None or raf > st["raf_max"]:
+                        st["raf_max"] = raf
+                        st["h_raf"] = heure
+
+                rr = to_float(obs.get("rr1"))
+                if rr is not None:
+                    st["heures_rr"] += 1
+                    st["pluie"] = round(st["pluie"] + rr, 1)
+
             time.sleep(0.7)
-            continue
 
-        premiere_ligne = texte.splitlines()[0] if texte else ""
-        delim = ";" if ";" in premiere_ligne else ","
-        reader = csv.DictReader(io.StringIO(texte), delimiter=delim)
-
-        for obs in reader:
-            vtime = str(obs.get("validity_time") or "").strip()
-            if not vtime.startswith(date_cible_str):
-                continue
-
-            sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "").strip()
-            if not sid:
-                continue
-
-            lat = to_float(obs.get("lat"))
-            lon = to_float(obs.get("lon"))
-
-            if sid not in stations:
-                stations[sid] = {
-                    "id": sid,
-                    "dept": dept,
-                    "lat": lat,
-                    "lon": lon,
-                    "heures": set(),
-                    "tn": None,
-                    "h_tn": "",
-                    "tx": None,
-                    "h_tx": "",
-                    "raf_max": None,
-                    "h_raf": "",
-                    "pluie": 0.0,
-                    "pluie_radar": None,
-                    "heures_t": 0,
-                    "heures_rr": 0,
-                    "heures_vent": 0,
-                }
-
-            st = stations[sid]
-            heure = vtime[11:16]
-            st["heures"].add(vtime[:13])
-
-            t_min = k_to_c(obs.get("tn") or obs.get("t"))
-            t_max = k_to_c(obs.get("tx") or obs.get("t"))
-            if t_min is not None or t_max is not None:
-                st["heures_t"] += 1
-            if t_min is not None and (st["tn"] is None or t_min < st["tn"]):
-                st["tn"] = t_min
-                st["h_tn"] = heure
-            if t_max is not None and (st["tx"] is None or t_max > st["tx"]):
-                st["tx"] = t_max
-                st["h_tx"] = heure
-
-            raf = ms_to_kmh(obs.get("fxi") or obs.get("fxy"))
-            if raf is not None:
-                st["heures_vent"] += 1
-                if st["raf_max"] is None or raf > st["raf_max"]:
-                    st["raf_max"] = raf
-                    st["h_raf"] = heure
-
-            rr = to_float(obs.get("rr1"))
-            if rr is not None:
-                st["heures_rr"] += 1
-                st["pluie"] = round(st["pluie"] + rr, 1)
-
-        time.sleep(0.7)
+        print(f"[INFO] Heure {h_str} terminée ({len(stations)} stations)", flush=True)
 
     return stations
 
@@ -248,7 +264,7 @@ def main():
     with open("veille.json", "w", encoding="utf-8") as f:
         json.dump(sortie, f, ensure_ascii=False, separators=(",", ":"))
 
-    print(f"OK : veille.json généré pour {date_str} ({len(liste_stations)} stations, {len(anomalies)} anomalies)")
+    print(f"OK : veille.json généré pour {date_str} ({len(liste_stations)} stations, {len(anomalies)} anomalies)", flush=True)
 
 
 if __name__ == "__main__":
