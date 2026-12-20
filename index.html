@@ -309,8 +309,9 @@
       <p id="sousTitreSecteur">Supervision de la MIR 21</p>
     </div>
   </div>
-  <div class="header-actions">
+<div class="header-actions">
     <button class="select-secteur" onclick="ouvrirModaleSecteur(true)" title="Changer de secteur">🗺️ Secteur</button>
+    <button id="btnBasculerVeille" class="btn-toggle-app" style="background: #f59e0b;" onclick="basculerVeille()">📊 Veille</button>
     <button id="btnBasculerTerrain" class="btn-toggle-app" onclick="basculerMode()">Mode Terrain 📍</button>
   </div>
 </div>
@@ -419,14 +420,93 @@
     </div>
   </div>
 
+  <!-- ZONE VEILLE (Bilan 24h) -->
+  <div id="zoneVeille" class="card" style="display:none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+      <div>
+        <h2 style="margin:0;">📊 Bilan Veille (24h glissantes)</h2>
+        <div id="veilleMetaInfo" style="font-size: 12px; color: #334155; font-weight: 600; margin-top: 4px;">Chargement...</div>
+      </div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <button class="btn-action btn-refresh" onclick="chargerDonneesVeille(true)">↻ Recharger</button>
+        <a href="https://github.com/pabloetkanaky-bot/Diagsanext/actions/workflows/veille.yml" target="_blank" class="btn-action" style="background:#0056b3;">⚙️ Lancer un scan</a>
+      </div>
+    </div>
+
+    <div class="reseau-resume">
+      <div class="reseau-compteur"><span class="n" id="v-cnt-total">0</span><span class="l">STATIONS</span></div>
+      <div class="reseau-compteur c-ok"><span class="n" id="v-cnt-ok">0</span><span class="l">OK (24/24)</span></div>
+      <div class="reseau-compteur c-warn"><span class="n" id="v-cnt-orange">0</span><span class="l">ALERTES</span></div>
+      <div class="reseau-compteur c-fault"><span class="n" id="v-cnt-rouge">0</span><span class="l">DÉFAUTS</span></div>
+    </div>
+
+    <div style="display:flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+      <button class="btn-toggle-map active" id="btnVeilleSecteur" onclick="setFiltreVeille('secteur')">📍 Mon secteur</button>
+      <button class="btn-toggle-map" id="btnVeilleFrance" onclick="setFiltreVeille('france')">🇫🇷 France entière</button>
+      <button class="btn-toggle-map" id="btnVeilleTout" onclick="toggleVeilleToutesStations()">Afficher aussi les OK</button>
+    </div>
+
+    <!-- Barre de modes de la carte Veille -->
+    <div style="display:flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+      <span style="font-size: 13px; font-weight: 700; color: #1e293b; text-shadow: 0 1px 1px rgba(255,255,255,0.6);">Carte 24h :</span>
+      <button class="btn-toggle-map active" id="btnVMapAnomalies" onclick="changerModeCarteVeille('anomalies')">⚠️ Anomalies</button>
+      <button class="btn-toggle-map" id="btnVMapTn" onclick="changerModeCarteVeille('tn')">🥶 Tn (Min)</button>
+      <button class="btn-toggle-map" id="btnVMapTx" onclick="changerModeCarteVeille('tx')">🥵 Tx (Max)</button>
+      <button class="btn-toggle-map" id="btnVMapPluie" onclick="changerModeCarteVeille('pluie')">🌧️ Cumul Pluie</button>
+      <button class="btn-toggle-map" id="btnVMapVent" onclick="changerModeCarteVeille('vent')">💨 Rafale Max</button>
+    </div>
+
+    <div id="mapVeille" style="height: 450px; width: 100%; border-radius: 12px; border: 2px solid rgba(255,255,255,0.5); margin-bottom: 15px; z-index: 1; box-shadow: 0 4px 15px rgba(0,0,0,0.15);"></div>
+
+    <div id="contenuVeille" class="table-responsive">
+      <p>Chargement de veille.json...</p>
+    </div>
+
+    <!-- ANNEXE : TABLEAU DES PARAMÈTRES SURVEILLÉS -->
+    <details style="margin-top: 20px; background: rgba(255,255,255,0.35); border: 1px solid rgba(255,255,255,0.5); border-radius: 10px; padding: 12px;">
+      <summary style="cursor: pointer; font-weight: 800; color: #004494; font-size: 14px; user-select: none;">
+        ℹ️ Annexe : Paramètres et seuils de détection surveillés
+      </summary>
+      <div class="table-responsive" style="margin-top: 12px; margin-bottom: 0;">
+        <table style="font-size: 12px;">
+          <thead>
+            <tr>
+              <th style="padding: 8px;">Capteur</th>
+              <th style="padding: 8px;">Anomalie</th>
+              <th style="padding: 8px;">Seuil Orange</th>
+              <th style="padding: 8px;">Seuil Rouge</th>
+              <th style="padding: 8px;">Condition / Remarque</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:6px;"><strong>Global</strong></td><td style="padding:6px;">Complétude</td><td style="padding:6px;">19 à 23h / 24h</td><td style="padding:6px;">≤ 18h / 24h</td><td style="padding:6px;">Heures reçues sur 24h glissantes</td></tr>
+            <tr><td style="padding:6px;"><strong>Température</strong></td><td style="padding:6px;">Écart Tn / Tx</td><td style="padding:6px;">± 6,0 °C</td><td style="padding:6px;">± 10,0 °C</td><td style="padding:6px;">Médiane 5 voisines corrigée altitude (0,65 °C / 100 m)</td></tr>
+            <tr><td style="padding:6px;"><strong>Température</strong></td><td style="padding:6px;">Sonde figée</td><td style="padding:6px;">—</td><td style="padding:6px;">≥ 12h identiques</td><td style="padding:6px;">Valeurs strictement identiques d'affilée</td></tr>
+            <tr><td style="padding:6px;"><strong>Pluviomètre</strong></td><td style="padding:6px;">Capteur muet</td><td style="padding:6px;">—</td><td style="padding:6px;">&gt; 4h sans <code>rr1</code></td><td style="padding:6px;">Si complétude globale ≥ 18h</td></tr>
+            <tr><td style="padding:6px;"><strong>Pluviomètre</strong></td><td style="padding:6px;">Bouché (0 mm)</td><td style="padding:6px;">0 mm vs ≥ 3 mm (si Tx ≤ 2 °C)</td><td style="padding:6px;">0 mm vs ≥ 3 mm (si Tx &gt; 2 °C)</td><td style="padding:6px;">Mention <em>gel/neige possible</em> en orange</td></tr>
+            <tr><td style="padding:6px;"><strong>Pluviomètre</strong></td><td style="padding:6px;">Sous-estimation</td><td style="padding:6px;">&lt; 50 % des voisines</td><td style="padding:6px;">—</td><td style="padding:6px;">Déclenché dès médiane voisines ≥ 10 mm</td></tr>
+            <tr><td style="padding:6px;"><strong>Pluviomètre</strong></td><td style="padding:6px;">Pluie isolée</td><td style="padding:6px;">≥ 15 mm vs 0 mm voisines</td><td style="padding:6px;">—</td><td style="padding:6px;">Faux basculements / auget qui bagote</td></tr>
+            <tr><td style="padding:6px;"><strong>Vent</strong></td><td style="padding:6px;">Anémo bloqué</td><td style="padding:6px;">—</td><td style="padding:6px;">0 km/h vs ≥ 25 km/h</td><td style="padding:6px;">Médiane des 5 voisines</td></tr>
+            <tr><td style="padding:6px;"><strong>Vent</strong></td><td style="padding:6px;">Rafale aberrante</td><td style="padding:6px;">≥ +40 km/h vs voisines</td><td style="padding:6px;">—</td><td style="padding:6px;">Médiane des 5 voisines</td></tr>
+            <tr><td style="padding:6px;"><strong>Pression</strong></td><td style="padding:6px;">Dérive baro</td><td style="padding:6px;">± 3,0 hPa</td><td style="padding:6px;">± 5,0 hPa</td><td style="padding:6px;">Médiane 5 voisines équipées (<code>pmer</code>)</td></tr>
+            <tr><td style="padding:6px;"><strong>Pression</strong></td><td style="padding:6px;">Pression figée</td><td style="padding:6px;">10 à 15h identiques</td><td style="padding:6px;">≥ 16h identiques</td><td style="padding:6px;">Valeurs strictement identiques d'affilée</td></tr>
+            <tr><td style="padding:6px;"><strong>Humidité</strong></td><td style="padding:6px;">Hygro saturé</td><td style="padding:6px;">—</td><td style="padding:6px;">Min ≥ 99 % vs voisines ≤ 80 %</td><td style="padding:6px;">Bloqué à saturation toute la journée</td></tr>
+            <tr><td style="padding:6px;"><strong>Humidité</strong></td><td style="padding:6px;">Dérive / Figé</td><td style="padding:6px;">± 20 % ou ≥ 18h figé</td><td style="padding:6px;">—</td><td style="padding:6px;">Hors saturation (min &lt; 99 %)</td></tr>
+            <tr><td style="padding:6px;"><strong>Insolation</strong></td><td style="padding:6px;">Muet / Aberrant</td><td style="padding:6px;">0 min vs ≥ 180 min (ou &gt; 60/h)</td><td style="padding:6px;">—</td><td style="padding:6px;">Uniquement sur stations équipées</td></tr>
+            <tr><td style="padding:6px;"><strong>Rayonnement</strong></td><td style="padding:6px;">Pyranomètre muet</td><td style="padding:6px;">0 vs ≥ 200 J/cm²</td><td style="padding:6px;">—</td><td style="padding:6px;">Uniquement sur stations équipées</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
   <!-- ZONE TERRAIN (Maintenance) -->
   <div id="zoneTerrain" style="display:none;">
     <div class="card">
         <h2>📍 Station d'intervention</h2>
         <div id="gpsStatus" style="font-weight:bold; color:#10b981; margin-bottom: 15px;">Recherche GPS en cours...</div>
         <div class="form-group"><label>Sélection manuelle :</label><select id="selectStationTerrain" onchange="changerStationTerrain()"><option value="">Sélectionnez une station...</option></select></div>
-    </div>
-    
+    </div>   
     <div id="menuActionsTerrain" style="display:none;">
         <button class="btn-terrain btn-terrain-purple" onclick="ouvrirFormulaire('observation')">📝 Ajouter Observation</button>
         <button class="btn-terrain btn-terrain-dark" onclick="chargerHistoriqueMaintenance()">📂 Consulter Historique</button>
@@ -670,6 +750,9 @@
     window.stationsCache = {};
     window.stationsCoordCache = {};
     window.stationsMetaCache = {};
+if (window.modeActuel === 'veille') {
+  window.basculerVeille();
+}
     appliquerInterfaceSecteur();
     lancerAppliApresChoixSecteur();
   };
@@ -2329,7 +2412,310 @@ window.enregistrerEtalonnage = async function() {
           btn.disabled = false;
       }
   };
-</script>
+// ==========================================================
+  // FONCTIONS MODE VEILLE (J-1 / 24h GLISSANTES)
+  // ==========================================================
+  window.veilleDataCache = null;
+  window.veilleFiltrePortee = 'secteur';
+  window.veilleAfficherOk = false;
+  window.veilleModeCarte = 'anomalies';
+  window.carteVeille = null;
+  window.coucheMarqueursVeille = null;
+
+  function getPluieColor(mm) {
+      if (mm <= 0)  return '#94a3b8';
+      if (mm < 2)   return '#bae6fd';
+      if (mm < 5)   return '#38bdf8';
+      if (mm < 10)  return '#0284c7';
+      if (mm < 20)  return '#1d4ed8';
+      if (mm < 40)  return '#7c3aed';
+      return '#be123c';
+  }
+
+  function majBoutonsVeilleUI() {
+      document.getElementById('btnVeilleSecteur').classList.toggle('active', window.veilleFiltrePortee === 'secteur');
+      document.getElementById('btnVeilleFrance').classList.toggle('active', window.veilleFiltrePortee === 'france');
+      document.getElementById('btnVeilleTout').classList.toggle('active', window.veilleAfficherOk);
+      ['anomalies', 'tn', 'tx', 'pluie', 'vent'].forEach(m => {
+          const el = document.getElementById('btnVMap' + m.charAt(0).toUpperCase() + m.slice(1));
+          if (el) el.classList.toggle('active', window.veilleModeCarte === m);
+      });
+  }
+
+  window.basculerVeille = function() {
+      const zoneVeille = document.getElementById('zoneVeille');
+      const btnVeille = document.getElementById('btnBasculerVeille');
+      const estOuvert = zoneVeille.style.display === 'block';
+
+      if (estOuvert) {
+          zoneVeille.style.display = 'none';
+          btnVeille.innerHTML = '📊 Veille';
+          btnVeille.style.background = '#f59e0b';
+          window.modeActuel = 'supervision';
+          if (document.getElementById('apikey').value.trim() !== '') {
+              document.getElementById('zoneReseau').style.display = 'block';
+              setTimeout(() => { if (window.carteReseau) window.carteReseau.invalidateSize(); }, 100);
+          } else {
+              document.getElementById('configCard').style.display = 'block';
+          }
+          mettreAJourFondEcran();
+          return;
+      }
+
+      if (window.modeActuel === 'terrain') {
+          window.arreterGeolocalisation();
+          document.body.classList.remove('bg-terrain');
+          const btnT = document.getElementById('btnBasculerTerrain');
+          if (btnT) { btnT.innerHTML = 'Mode Terrain 📍'; btnT.classList.remove('mode-supervision'); }
+      }
+
+      window.modeActuel = 'veille';
+      document.getElementById('configCard').style.display = 'none';
+      document.getElementById('zoneReseau').style.display = 'none';
+      document.getElementById('zoneDetailContainer').style.display = 'none';
+      document.getElementById('zoneTerrain').style.display = 'none';
+
+      zoneVeille.style.display = 'block';
+      btnVeille.innerHTML = '🖥️ Direct';
+      btnVeille.style.background = '#3b82f6';
+      mettreAJourFondEcran();
+      majBoutonsVeilleUI();
+
+      chargerDonneesVeille(false);
+  };
+
+  const _basculerModeOriginal = window.basculerMode;
+  window.basculerMode = function() {
+      const zoneVeille = document.getElementById('zoneVeille');
+      if (zoneVeille && zoneVeille.style.display === 'block') {
+          zoneVeille.style.display = 'none';
+          const btnV = document.getElementById('btnBasculerVeille');
+          if (btnV) { btnV.innerHTML = '📊 Veille'; btnV.style.background = '#f59e0b'; }
+          window.modeActuel = 'supervision';
+      }
+      _basculerModeOriginal();
+  };
+
+  window.setFiltreVeille = function(portee) {
+      window.veilleFiltrePortee = portee;
+      majBoutonsVeilleUI();
+      afficherTableauVeille(true);
+  };
+
+  window.toggleVeilleToutesStations = function() {
+      window.veilleAfficherOk = !window.veilleAfficherOk;
+      majBoutonsVeilleUI();
+      afficherTableauVeille(false);
+  };
+
+  window.changerModeCarteVeille = function(mode) {
+      window.veilleModeCarte = mode;
+      majBoutonsVeilleUI();
+      afficherCarteVeille(false);
+  };
+
+  window.chargerDonneesVeille = async function(forcer = false) {
+      const zone = document.getElementById('contenuVeille');
+      if (window.veilleDataCache && !forcer) {
+          afficherTableauVeille(true);
+          return;
+      }
+      zone.innerHTML = '<p>Chargement de veille.json...</p>';
+      try {
+          const urlVeille = location.protocol === 'file:'
+              ? `https://raw.githubusercontent.com/pabloetkanaky-bot/Diagsanext/main/veille.json?t=${Date.now()}`
+              : `./veille.json?t=${Date.now()}`;
+          const res = await fetch(urlVeille);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          window.veilleDataCache = await res.json();
+          afficherTableauVeille(true);
+      } catch (e) {
+          zone.innerHTML = `<p class="error">Impossible de charger veille.json (${e.message}). Vérifiez que le workflow GitHub a bien tourné.</p>`;
+      }
+  };
+
+  function afficherCarteVeille(recentrer = false) {
+      const data = window.veilleDataCache;
+      if (!data || !Array.isArray(data.stations)) return;
+
+      if (!window.carteVeille) {
+          window.carteVeille = L.map('mapVeille', {
+              center: [47.3, 4.8],
+              zoom: 8,
+              preferCanvas: true,
+              layers: [L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                  maxZoom: 22, maxNativeZoom: 14, attribution: 'Tiles &copy; Esri'
+              })]
+          });
+          window.coucheMarqueursVeille = L.featureGroup().addTo(window.carteVeille);
+          window.carteVeille.on('zoomend', () => afficherCarteVeille(false));
+      }
+
+      setTimeout(() => window.carteVeille.invalidateSize(), 80);
+      window.coucheMarqueursVeille.clearLayers();
+
+      const sec = getSecteurActif();
+      const liste = window.veilleFiltrePortee === 'secteur'
+          ? data.stations.filter(s => sec.stations.includes(String(s.id)))
+          : data.stations;
+
+      const mode = window.veilleModeCarte;
+      const zoom = window.carteVeille.getZoom();
+      const afficherLabels = (window.veilleFiltrePortee === 'secteur' && zoom >= 8) || zoom >= 9;
+
+      liste.forEach(s => {
+          if (s.lat == null || s.lon == null) return;
+
+          const anoms = s.anomalies || [];
+          const hasRouge = anoms.some(a => a.niveau === 'rouge');
+          const hasOrange = anoms.length > 0 && !hasRouge;
+
+          let color = '#10b981';
+          let radius = 7;
+          let opacity = 0.9;
+          let labelTxt = '';
+
+          if (mode === 'anomalies') {
+              if (hasRouge) { color = '#ef4444'; radius = 9; }
+              else if (hasOrange) { color = '#f59e0b'; radius = 8; }
+              else { color = '#10b981'; radius = 6; opacity = 0.7; }
+          } else if (mode === 'tn') {
+              if (s.tn == null) return;
+              color = getTempColor(s.tn);
+              labelTxt = `${s.tn}°`;
+          } else if (mode === 'tx') {
+              if (s.tx == null) return;
+              color = getTempColor(s.tx);
+              labelTxt = `${s.tx}°`;
+          } else if (mode === 'pluie') {
+              if (s.pluie == null) return;
+              color = getPluieColor(s.pluie);
+              if (s.pluie > 0) { labelTxt = `${s.pluie} mm`; radius = 8; }
+              else { opacity = 0.25; radius = 5; }
+          } else if (mode === 'vent') {
+              if (s.raf_max == null) return;
+              color = getVentColor(s.raf_max);
+              labelTxt = `${s.raf_max}`;
+          }
+
+          const meta = window.stationsMetaCache[s.id];
+          const nom = meta ? meta.nom : `Station ${s.id}`;
+          const nomEchappe = nom.replace(/'/g, "\\'");
+
+          const popupAnoms = anoms.length
+              ? `<br><span style="color:#b91c1c; font-weight:700;">${anoms.map(a => '• ' + a.msg).join('<br>')}</span>`
+              : `<br><span style="color:#047857; font-weight:700;">✅ Aucune anomalie</span>`;
+
+          const lienDirect = meta
+              ? `<br><a href="#" onclick="basculerVeille(); lancerDetailsStation('${s.id}', '${nomEchappe}', ''); return false;" style="color:#0056b3; font-weight:800;">🔎 Voir la fiche en direct</a>`
+              : '';
+
+          const popupHtml = `<div style="font-family:'Inter',sans-serif; font-size:12px;">
+              <strong>${nom} (${s.id})</strong>${s.alt != null ? ` — ${s.alt} m` : ''}<br>
+              Complétude : <b>${s.completude}/24h</b><br>
+              Tn : <b>${s.tn ?? '—'} °C</b> | Tx : <b>${s.tx ?? '—'} °C</b><br>
+              Pluie : <b>${s.pluie ?? '—'} mm</b> | Raf. : <b>${s.raf_max ?? '—'} km/h</b>
+              ${popupAnoms}${lienDirect}
+          </div>`;
+
+          const marker = L.circleMarker([s.lat, s.lon], {
+              radius: radius,
+              fillColor: color,
+              color: '#1e293b',
+              weight: 1.5,
+              opacity: opacity,
+              fillOpacity: opacity
+          }).bindPopup(popupHtml);
+
+          if (labelTxt && (afficherLabels || (mode === 'pluie' && s.pluie > 0 && window.veilleFiltrePortee === 'secteur'))) {
+              marker.bindTooltip(labelTxt, { permanent: true, direction: 'right', className: 'map-live-label', offset: [8, 0] });
+          }
+
+          window.coucheMarqueursVeille.addLayer(marker);
+      });
+
+      if (recentrer && window.coucheMarqueursVeille.getBounds().isValid()) {
+          window.carteVeille.fitBounds(window.coucheMarqueursVeille.getBounds(), { padding: [25, 25] });
+      }
+  }
+
+  function afficherTableauVeille(recentrerCarte = false) {
+      const data = window.veilleDataCache;
+      if (!data || !Array.isArray(data.stations)) return;
+
+      const sec = getSecteurActif();
+      const metaEl = document.getElementById('veilleMetaInfo');
+      const genDate = data.genere_le_utc ? new Date(data.genere_le_utc).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+      metaEl.textContent = `Généré le ${genDate} — Période : ${(data.periode_utc || data.date_veille || '').replace(/T/g, ' ').replace(/Z/g, ' UTC')}`;
+
+      const liste = window.veilleFiltrePortee === 'secteur'
+          ? data.stations.filter(s => sec.stations.includes(String(s.id)))
+          : data.stations;
+
+      let nbOk = 0, nbOrange = 0, nbRouge = 0;
+      liste.forEach(s => {
+          const anoms = s.anomalies || [];
+          if (anoms.length === 0) nbOk++;
+          else if (anoms.some(a => a.niveau === 'rouge')) nbRouge++;
+          else nbOrange++;
+      });
+
+      document.getElementById('v-cnt-total').textContent = liste.length;
+      document.getElementById('v-cnt-ok').textContent = nbOk;
+      document.getElementById('v-cnt-orange').textContent = nbOrange;
+      document.getElementById('v-cnt-rouge').textContent = nbRouge;
+
+      afficherCarteVeille(recentrerCarte);
+
+      const aAfficher = window.veilleAfficherOk ? liste : liste.filter(s => (s.anomalies || []).length > 0);
+
+      aAfficher.sort((a, b) => {
+          const score = s => !(s.anomalies && s.anomalies.length) ? 2 : (s.anomalies.some(x => x.niveau === 'rouge') ? 0 : 1);
+          return score(a) - score(b) || String(a.id).localeCompare(String(b.id));
+      });
+
+      if (aAfficher.length === 0) {
+          document.getElementById('contenuVeille').innerHTML = `<p style="font-weight:700; color:#047857; text-align:center; padding:20px;">✅ Aucune anomalie détectée sur ${window.veilleFiltrePortee === 'secteur' ? sec.nom : 'la France'} !</p>`;
+          return;
+      }
+
+      let html = `<table class="reseau"><thead><tr>
+          <th>Station</th><th>Complétude</th><th>Tn</th><th>Tx</th><th>Pluie</th><th>Raf. max</th><th>Anomalies détectées</th>
+      </tr></thead><tbody>`;
+
+      aAfficher.forEach(s => {
+          const meta = window.stationsMetaCache[s.id];
+          const nom = meta ? meta.nom : `Station ${s.id}`;
+          const nomEchappe = nom.replace(/'/g, "\\'");
+          const lienStation = meta
+              ? `<a href="#" onclick="basculerVeille(); lancerDetailsStation('${s.id}', '${nomEchappe}', ''); return false;" style="color:var(--primary-color); text-decoration:none; font-weight:800;">${nom} (${s.id})</a>`
+              : `<strong>${nom}</strong> <span style="font-size:11px; color:#475569;">(${s.dept})</span>`;
+
+          const badges = (s.anomalies || []).length === 0
+              ? `<span style="color:#047857; font-weight:700;">✅ OK</span>`
+              : s.anomalies.map(a => {
+                  const bg = a.niveau === 'rouge' ? 'rgba(239,68,68,0.2)' : 'rgba(245,158,11,0.25)';
+                  const col = a.niveau === 'rouge' ? '#b91c1c' : '#b45309';
+                  const bord = a.niveau === 'rouge' ? '#ef4444' : '#f59e0b';
+                  return `<span style="display:inline-block; background:${bg}; color:${col}; border:1px solid ${bord}; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700; margin:2px;">${a.msg}</span>`;
+              }).join('');
+
+          const compClass = s.completude <= 18 ? 'cell-fault' : (s.completude < 24 ? 'cell-warn' : 'cell-ok');
+
+          html += `<tr>
+              <td style="text-align:left; white-space:normal;">${lienStation}</td>
+              <td class="${compClass}">${s.completude}/24h</td>
+              <td>${s.tn !== null && s.tn !== undefined ? s.tn + ' °C' : '—'}</td>
+              <td>${s.tx !== null && s.tx !== undefined ? s.tx + ' °C' : '—'}</td>
+              <td>${s.pluie !== null && s.pluie !== undefined ? s.pluie + ' mm' : '—'}</td>
+              <td>${s.raf_max !== null && s.raf_max !== undefined ? s.raf_max + ' km/h' : '—'}</td>
+              <td style="text-align:left; white-space:normal;">${badges}</td>
+          </tr>`;
+      });
+
+      html += `</tbody></table>`;
+      document.getElementById('contenuVeille').innerHTML = html;
+  }</script>
 
 </body>
 </html>
