@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import math
 import os
@@ -24,60 +26,69 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
-def k_to_c(val):
+def to_float(val):
     if val is None:
         return None
-    return round(val - 273.15, 1) if val > 150 else round(val, 1)
+    s = str(val).strip().replace(",", ".")
+    if not s:
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def k_to_c(val):
+    v = to_float(val)
+    if v is None:
+        return None
+    return round(v - 273.15, 1) if v > 150 else round(v, 1)
 
 
 def ms_to_kmh(val):
-    return round(val * 3.6, 1) if val is not None else None
+    v = to_float(val)
+    return round(v * 3.6, 1) if v is not None else None
 
 
-def fetch_json(url):
-    req = urllib.request.Request(url, headers={"apikey": API_KEY, "Accept": "application/json"})
+def fetch_csv(url):
+    req = urllib.request.Request(url, headers={"apikey": API_KEY, "Accept": "text/csv"})
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+            return resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", errors="ignore")[:200]
+        detail = e.read().decode("utf-8", errors="ignore")[:400]
         raise RuntimeError(f"HTTP {e.code} : {detail}")
 
 
 def collecter_obs_veille(date_cible_str):
-    """Récupère les paquets horaires (GeoJSON) pour chaque département et filtre sur J-1 (UTC)."""
+    """Récupère les paquets horaires (CSV) pour chaque département et filtre sur J-1 (UTC)."""
     stations = {}
 
     for dept in DEPTS:
-        url = f"{BASE_OBS_URL}?id_departement={dept}&format=geojson"
+        url = f"{BASE_OBS_URL}?id_departement={dept}&format=csv"
         try:
-            data = fetch_json(url)
+            texte = fetch_csv(url)
         except Exception as e:
             print(f"[WARN] Échec département {dept} : {e}")
             time.sleep(0.7)
             continue
 
-        # Extraction des observations depuis GeoJSON (FeatureCollection) ou liste JSON
-        items = data.get("features", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
+        # Détection automatique du séparateur (; ou ,)
+        premiere_ligne = texte.splitlines()[0] if texte else ""
+        delim = ";" if ";" in premiere_ligne else ","
+        reader = csv.DictReader(io.StringIO(texte), delimiter=delim)
 
-        for item in items:
-            if isinstance(item, dict) and "properties" in item:
-                obs = item.get("properties") or {}
-                coords = (item.get("geometry") or {}).get("coordinates") or [None, None]
-                lon = coords[0] if len(coords) > 0 else obs.get("lon")
-                lat = coords[1] if len(coords) > 1 else obs.get("lat")
-            else:
-                obs = item
-                lat = obs.get("lat")
-                lon = obs.get("lon")
-
-            vtime = str(obs.get("validity_time") or "")
+        for obs in reader:
+            vtime = str(obs.get("validity_time") or "").strip()
             if not vtime.startswith(date_cible_str):
                 continue
 
-            sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "")
+            sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "").strip()
             if not sid:
                 continue
+
+            lat = to_float(obs.get("lat"))
+            lon = to_float(obs.get("lon"))
 
             if sid not in stations:
                 stations[sid] = {
@@ -103,8 +114,8 @@ def collecter_obs_veille(date_cible_str):
             heure = vtime[11:16]
             st["heures"].add(vtime[:13])
 
-            t_min = k_to_c(obs.get("tn") if obs.get("tn") is not None else obs.get("t"))
-            t_max = k_to_c(obs.get("tx") if obs.get("tx") is not None else obs.get("t"))
+            t_min = k_to_c(obs.get("tn") or obs.get("t"))
+            t_max = k_to_c(obs.get("tx") or obs.get("t"))
             if t_min is not None or t_max is not None:
                 st["heures_t"] += 1
             if t_min is not None and (st["tn"] is None or t_min < st["tn"]):
@@ -114,18 +125,17 @@ def collecter_obs_veille(date_cible_str):
                 st["tx"] = t_max
                 st["h_tx"] = heure
 
-            raf_raw = obs.get("fxi") if obs.get("fxi") is not None else obs.get("fxy")
-            raf = ms_to_kmh(raf_raw)
+            raf = ms_to_kmh(obs.get("fxi") or obs.get("fxy"))
             if raf is not None:
                 st["heures_vent"] += 1
                 if st["raf_max"] is None or raf > st["raf_max"]:
                     st["raf_max"] = raf
                     st["h_raf"] = heure
 
-            rr = obs.get("rr1")
+            rr = to_float(obs.get("rr1"))
             if rr is not None:
                 st["heures_rr"] += 1
-                st["pluie"] = round(st["pluie"] + float(rr), 1)
+                st["pluie"] = round(st["pluie"] + rr, 1)
 
         time.sleep(0.7)
 
