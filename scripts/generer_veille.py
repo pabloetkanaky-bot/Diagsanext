@@ -14,7 +14,7 @@ API_KEY = os.environ["METEOFRANCE_API_KEY"]
 # Tous les départements de France métropolitaine (01 à 95 + Corse)
 DEPTS = [f"{i:02d}" for i in range(1, 96) if i != 20] + ["2A", "2B"]
 
-BASE_OBS_URL = "https://public-api.meteofrance.fr/public/DPPaquetObs/v1/paquet/horaire"
+BASE_OBS_URL = "https://public-api.meteofrance.fr/public/DPPaquetObs/v1/paquet/stations/horaire"
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -51,7 +51,7 @@ def ms_to_kmh(val):
 
 
 def fetch_csv(url):
-    req = urllib.request.Request(url, headers={"apikey": API_KEY, "Accept": "text/csv"})
+    req = urllib.request.Request(url, headers={"apikey": API_KEY, "Accept": "*/*"})
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return resp.read().decode("utf-8", errors="replace")
@@ -63,17 +63,22 @@ def fetch_csv(url):
 def collecter_obs_veille(date_cible_str):
     """Récupère les paquets horaires (CSV) pour chaque département et filtre sur J-1 (UTC)."""
     stations = {}
+    echecs_consecutifs = 0
 
     for dept in DEPTS:
-        url = f"{BASE_OBS_URL}?id_departement={dept}&format=csv"
+        url = f"{BASE_OBS_URL}?id_departement={dept}"
         try:
             texte = fetch_csv(url)
+            echecs_consecutifs = 0
         except Exception as e:
             print(f"[WARN] Échec département {dept} : {e}")
+            echecs_consecutifs += 1
+            if echecs_consecutifs >= 3 and not stations:
+                print("[STOP] 3 échecs d'affilée au démarrage, arrêt rapide.")
+                break
             time.sleep(0.7)
             continue
 
-        # Détection automatique du séparateur (; ou ,)
         premiere_ligne = texte.splitlines()[0] if texte else ""
         delim = ";" if ";" in premiere_ligne else ","
         reader = csv.DictReader(io.StringIO(texte), delimiter=delim)
