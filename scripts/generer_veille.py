@@ -275,3 +275,180 @@ def detecter_anomalies(stations):
 
         run_u = max_consecutifs_identiques(st["vals_u"])
         if run_u >= 18 and st["u_min"] is not None and st["u_min"] < 99:
+            st["anomalies"].append({
+                "type": "humidite",
+                "niveau": "orange",
+                "msg": f"Hygro figé ({run_u}h identiques à {st['vals_u'][-1]}%)",
+            })
+
+        if st["insolh_aberrant"]:
+            st["anomalies"].append({
+                "type": "insolation",
+                "niveau": "orange",
+                "msg": "Insolation aberrante (> 60 min/h)",
+            })
+
+        if st["lat"] is None or st["lon"] is None:
+            continue
+
+        # Voisines dans un rayon max de 80 km, triées par distance
+        voisines_triees = sorted(
+            [
+                v for v in liste
+                if v["id"] != st["id"]
+                and v["lat"] is not None
+                and v["lon"] is not None
+                and haversine_km(st["lat"], st["lon"], v["lat"], v["lon"]) <= RAYON_VOISINES_KM
+            ],
+            key=lambda v: haversine_km(st["lat"], st["lon"], v["lat"], v["lon"]),
+        )
+        voisines = voisines_triees[:5]
+
+        # 1. Températures (corrigées de l'altitude)
+        for champ, label in [("tn", "Tn"), ("tx", "Tx")]:
+            vals_v = [
+                temp_corrigee_altitude(v[champ], v["alt"], st["alt"])
+                for v in voisines
+                if v[champ] is not None
+            ]
+            if st[champ] is not None and len(vals_v) >= 3:
+                med = statistics.median(vals_v)
+                ecart = round(st[champ] - med, 1)
+                if abs(ecart) >= 6.0:
+                    niv = "rouge" if abs(ecart) >= 10.0 else "orange"
+                    signe = "+" if ecart > 0 else ""
+                    st["anomalies"].append({
+                        "type": champ,
+                        "niveau": niv,
+                        "msg": f"{label} {signe}{ecart} °C vs voisines (méd. corr. {med:.1f} °C)",
+                    })
+
+        # 2. Pluviomètre : médiane voisines (<= 80 km) + gestion gel/neige
+        risque_gel = st["tx"] is not None and st["tx"] <= 2.0
+        vals_rr = [v["pluie"] for v in voisines if v["heures_rr"] >= 20 or v["pluie"] > 0]
+        med_rr = statistics.median(vals_rr) if len(vals_rr) >= 3 else None
+
+        if st["completude"] >= 18 and st["heures_rr"] == 0 and (med_rr is not None and med_rr >= 3.0):
+            st["anomalies"].append({
+                "type": "pluie",
+                "niveau": "orange" if risque_gel else "rouge",
+                "msg": f"Pluvio sans rr1 (0/24h) vs {med_rr:.1f} mm" + (" (gel/neige)" if risque_gel else ""),
+            })
+        elif med_rr is not None:
+            if st["pluie"] == 0 and med_rr >= 3.0:
+                st["anomalies"].append({
+                    "type": "pluie",
+                    "niveau": "orange" if risque_gel else "rouge",
+                    "msg": f"Pluvio 0 mm vs {med_rr:.1f} mm" + (" (gel/neige possible)" if risque_gel else " (voisines)"),
+                })
+            elif st["pluie"] > 0 and med_rr >= 10.0 and st["pluie"] < 0.5 * med_rr:
+                pct = round((st["pluie"] / med_rr) * 100)
+                suffixe = " — gel/neige possible" if risque_gel else ""
+                st["anomalies"].append({
+                    "type": "pluie",
+                    "niveau": "orange",
+                    "msg": f"Pluvio sous-estime ? : {st['pluie']} mm vs {med_rr:.1f} mm ({pct}%{suffixe})",
+                })
+            elif st["pluie"] >= 15.0 and med_rr == 0 and (st["pluie_radar"] is None or st["pluie_radar"] < 2.0):
+                st["anomalies"].append({
+                    "type": "pluie",
+                    "niveau": "orange",
+                    "msg": f"Pluie isolée : {st['pluie']} mm vs 0 mm (voisines)",
+                })
+
+        # 3. Vent
+        vals_raf = [v["raf_max"] for v in voisines if v["raf_max"] is not None]
+        if st["raf_max"] is not None and len(vals_raf) >= 3:
+            med_raf = statistics.median(vals_raf)
+            if st["raf_max"] == 0 and med_raf >= 25.0:
+                st["anomalies"].append({
+                    "type": "vent",
+                    "niveau": "rouge",
+                    "msg": f"Anémo bloqué (0 km/h vs {med_raf:.0f} km/h)",
+                })
+            elif st["raf_max"] - med_raf >= 40.0:
+                st["anomalies"].append({
+                    "type": "vent",
+                    "niveau": "orange",
+                    "msg": f"Rafale aberrante ({st['raf_max']} km/h vs {med_raf:.0f} km/h)",
+                })
+
+        # 4. Pression (dérive vs 5 plus proches voisines équipées <= 80 km)
+        if st["pmer_med"] is not None and len(st["vals_pmer"]) >= 12:
+            voisines_p = [v["pmer_med"] for v in voisines_triees if v["pmer_med"] is not None][:5]
+            if len(voisines_p) >= 3:
+                med_p = statistics.median(voisines_p)
+                ecart_p = round(st["pmer_med"] - med_p, 1)
+                if abs(ecart_p) >= 3.0:
+                    niv = "rouge" if abs(ecart_p) >= 5.0 else "orange"
+                    signe = "+" if ecart_p > 0 else ""
+                    st["anomalies"].append({
+                        "type": "pression",
+                        "niveau": niv,
+                        "msg": f"Dérive baro {signe}{ecart_p} hPa ({st['pmer_med']} vs {med_p:.1f} hPa)",
+                    })
+
+        # 5. Humidité (saturation prolongée ou dérive vs voisines équipées <= 80 km)
+        if st["u_min"] is not None and len(st["vals_u"]) >= 18:
+            voisines_u = [v for v in voisines_triees if v["u_min"] is not None and len(v["vals_u"]) >= 18][:5]
+            if len(voisines_u) >= 3:
+                med_u_min = statistics.median([v["u_min"] for v in voisines_u])
+                med_u = statistics.median([v["u_med"] for v in voisines_u])
+                if st["u_min"] >= 99 and med_u_min <= 80:
+                    st["anomalies"].append({
+                        "type": "humidite",
+                        "niveau": "rouge",
+                        "msg": f"Hygro saturé (min {st['u_min']}% vs {med_u_min:.0f}% voisines)",
+                    })
+                elif abs(st["u_med"] - med_u) >= 20:
+                    ecart_u = round(st["u_med"] - med_u)
+                    signe = "+" if ecart_u > 0 else ""
+                    st["anomalies"].append({
+                        "type": "humidite",
+                        "niveau": "orange",
+                        "msg": f"Dérive hygro {signe}{ecart_u}% (méd. {st['u_med']:.0f}% vs {med_u:.0f}%)",
+                    })
+
+        # 6. Insolation (uniquement si station équipée)
+        if st["heures_insolh"] >= 10 and st["insolh_sum"] == 0:
+            voisines_ins = [v["insolh_sum"] for v in voisines_triees if v["heures_insolh"] >= 10][:5]
+            if len(voisines_ins) >= 3:
+                med_ins = statistics.median(voisines_ins)
+                if med_ins >= 180:
+                    st["anomalies"].append({
+                        "type": "insolation",
+                        "niveau": "orange",
+                        "msg": f"Héliographe muet/sale (0 min vs {med_ins:.0f} min voisines)",
+                    })
+
+        # 7. Rayonnement global (uniquement si station équipée)
+        if st["heures_ray"] >= 10 and st["ray_sum"] == 0:
+            voisines_ray = [v["ray_sum"] for v in voisines_triees if v["heures_ray"] >= 10][:5]
+            if len(voisines_ray) >= 3:
+                med_ray = statistics.median(voisines_ray)
+                if med_ray >= 200:
+                    st["anomalies"].append({
+                        "type": "rayonnement",
+                        "niveau": "orange",
+                        "msg": f"Pyranomètre muet (0 vs {med_ray:.0f} J/cm² voisines)",
+                    })
+
+        # 8. Trous horaires sur capteurs optionnels (rayonnement / insolation)
+        if st["completude"] >= 18:
+            if 0 < st["heures_ray"] <= st["completude"] - 2:
+                manquantes = st["completude"] - st["heures_ray"]
+                st["anomalies"].append({
+                    "type": "rayonnement",
+                    "niveau": "rouge" if manquantes >= 6 else "orange",
+                    "msg": f"Trou rayonnement ({st['heures_ray']}/{st['completude']}h)",
+                })
+            if 0 < st["heures_insolh"] <= st["completude"] - 2:
+                manquantes = st["completude"] - st["heures_insolh"]
+                st["anomalies"].append({
+                    "type": "insolation",
+                    "niveau": "rouge" if manquantes >= 6 else "orange",
+                    "msg": f"Trou insolation ({st['heures_insolh']}/{st['completude']}h)",
+                })
+
+        if st["anomalies"]:
+            anomalies_globales.
