@@ -317,45 +317,38 @@ def detecter_anomalies(stations):
                         "msg": f"{label} {signe}{ecart} °C vs voisines (méd. corr. {med:.1f} °C)",
                     })
 
-        # 2. Pluviomètre (toutes les stations sont équipées)
-        if st["completude"] >= 18 and st["heures_rr"] < st["completude"] - 4:
+       # 2. Pluviomètre : distinguer absence totale de mesure vs 0 mm (gel/neige ou vrai zéro)
+        risque_gel = st["tx"] is not None and st["tx"] <= 2.0
+        vals_rr = [v["pluie"] for v in voisines if v["heures_rr"] >= 20 or v["pluie"] > 0]
+        med_rr = statistics.median(vals_rr) if len(vals_rr) >= 3 else None
+
+        if st["completude"] >= 18 and st["heures_rr"] == 0 and (med_rr is not None and med_rr >= 3.0):
             st["anomalies"].append({
                 "type": "pluie",
-                "niveau": "rouge",
-                "msg": f"Capteur pluvio non reçu ({st['heures_rr']}/{st['completude']}h)",
+                "niveau": "orange" if risque_gel else "rouge",
+                "msg": f"Pluvio sans rr1 (0/24h) vs {med_rr:.1f} mm" + (" (gel/neige)" if risque_gel else ""),
             })
-        else:
-            risque_gel = st["tx"] is not None and st["tx"] <= 2.0
-            vals_rr = [v["pluie"] for v in voisines if v["heures_rr"] >= 20]
-            if len(vals_rr) >= 3:
-                med_rr = statistics.median(vals_rr)
-                if st["pluie"] == 0 and med_rr >= 3.0:
-                    if risque_gel:
-                        st["anomalies"].append({
-                            "type": "pluie",
-                            "niveau": "orange",
-                            "msg": f"Pluvio 0 mm vs {med_rr:.1f} mm (gel/neige possible)",
-                        })
-                    else:
-                        st["anomalies"].append({
-                            "type": "pluie",
-                            "niveau": "rouge",
-                            "msg": f"Pluvio bouché ? : 0 mm vs {med_rr:.1f} mm (voisines)",
-                        })
-                elif st["pluie"] > 0 and med_rr >= 10.0 and st["pluie"] < 0.5 * med_rr:
-                    pct = round((st["pluie"] / med_rr) * 100)
-                    suffixe = " — gel/neige possible" if risque_gel else ""
-                    st["anomalies"].append({
-                        "type": "pluie",
-                        "niveau": "orange",
-                        "msg": f"Pluvio sous-estime ? : {st['pluie']} mm vs {med_rr:.1f} mm ({pct}%{suffixe})",
-                    })
-                elif st["pluie"] >= 15.0 and med_rr == 0 and (st["pluie_radar"] is None or st["pluie_radar"] < 2.0):
-                    st["anomalies"].append({
-                        "type": "pluie",
-                        "niveau": "orange",
-                        "msg": f"Pluie isolée : {st['pluie']} mm vs 0 mm (voisines)",
-                    })
+        elif med_rr is not None:
+            if st["pluie"] == 0 and med_rr >= 3.0:
+                st["anomalies"].append({
+                    "type": "pluie",
+                    "niveau": "orange" if risque_gel else "rouge",
+                    "msg": f"Pluvio 0 mm vs {med_rr:.1f} mm" + (" (gel/neige possible)" if risque_gel else " (voisines)"),
+                })
+            elif st["pluie"] > 0 and med_rr >= 10.0 and st["pluie"] < 0.5 * med_rr:
+                pct = round((st["pluie"] / med_rr) * 100)
+                suffixe = " — gel/neige possible" if risque_gel else ""
+                st["anomalies"].append({
+                    "type": "pluie",
+                    "niveau": "orange",
+                    "msg": f"Pluvio sous-estime ? : {st['pluie']} mm vs {med_rr:.1f} mm ({pct}%{suffixe})",
+                })
+            elif st["pluie"] >= 15.0 and med_rr == 0 and (st["pluie_radar"] is None or st["pluie_radar"] < 2.0):
+                st["anomalies"].append({
+                    "type": "pluie",
+                    "niveau": "orange",
+                    "msg": f"Pluie isolée : {st['pluie']} mm vs 0 mm (voisines)",
+                })
 
         # 3. Vent
         vals_raf = [v["raf_max"] for v in voisines if v["raf_max"] is not None]
