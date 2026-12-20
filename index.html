@@ -310,7 +310,7 @@
     </div>
   </div>
 <div class="header-actions">
-    <button class="select-secteur" onclick="ouvrirModaleSecteur(true)" title="Changer de secteur">🗺️ Secteur</button>
+    <button class="btn-toggle-app" style="background: #6366f1;" onclick="ouvrirModaleSecteur(true)" title="Changer de secteur">🗺️ Secteur</button>
     <button id="btnBasculerVeille" class="btn-toggle-app" style="background: #f59e0b;" onclick="basculerVeille()">📊 Veille</button>
     <button id="btnBasculerTerrain" class="btn-toggle-app" onclick="basculerMode()">Mode Terrain 📍</button>
   </div>
@@ -347,8 +347,7 @@
                <button id="btnRefreshMap" onclick="scannerRegion(true)" style="padding: 8px 16px; font-size: 13px; background: rgba(100, 116, 139, 0.8); font-weight:bold; color:white; border:none; border-radius:6px; cursor:pointer;">🔄 Actualiser</button>
       </div>
     </div>
-    
-    <div class="reseau-resume">
+       <div class="reseau-resume">
       <div class="reseau-compteur c-ok"><span class="n" id="cnt-ok">0</span><span class="l">STATIONS OK</span></div>
       <div class="reseau-compteur c-warn"><span class="n" id="cnt-warn">0</span><span class="l">EN ALERTE</span></div>
       <div class="reseau-compteur c-fault"><span class="n" id="cnt-fault">0</span><span class="l">EN DÉFAUT</span></div>
@@ -419,19 +418,20 @@
       <div id="contenuHistorique"></div>
     </div>
   </div>
+<div id="blocBtnContacts" style="text-align: center; margin: 20px 0 10px 0;">
+    <button class="btn-toggle-app" style="background: #0f766e; padding: 12px 20px; font-size: 14px;" onclick="ouvrirModaleContacts()">
+      📞 Contacts Aéro, Systèmes & Capteurs
+    </button>
+  </div>
 
-  <!-- ZONE VEILLE (Bilan 24h) -->
+   <!-- ZONE VEILLE (Bilan 24h) -->
   <div id="zoneVeille" class="card" style="display:none;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
       <div>
         <h2 style="margin:0;">📊 Bilan Veille (24h glissantes)</h2>
         <div id="veilleMetaInfo" style="font-size: 12px; color: #334155; font-weight: 600; margin-top: 4px;">Chargement...</div>
       </div>
-      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-        <button class="btn-action btn-refresh" onclick="chargerDonneesVeille(true)">↻ Recharger</button>
-        <a href="https://github.com/pabloetkanaky-bot/Diagsanext/actions/workflows/veille.yml" target="_blank" class="btn-action" style="background:#0056b3;">⚙️ Lancer un scan</a>
-      </div>
-    </div>
+          </div>
 
     <div class="reseau-resume">
       <div class="reseau-compteur"><span class="n" id="v-cnt-total">0</span><span class="l">STATIONS</span></div>
@@ -440,9 +440,7 @@
       <div class="reseau-compteur c-fault"><span class="n" id="v-cnt-rouge">0</span><span class="l">DÉFAUTS</span></div>
     </div>
 
-    <div style="display:flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
-      <button class="btn-toggle-map active" id="btnVeilleSecteur" onclick="setFiltreVeille('secteur')">📍 Mon secteur</button>
-      <button class="btn-toggle-map" id="btnVeilleFrance" onclick="setFiltreVeille('france')">🇫🇷 France entière</button>
+   <div style="display:flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
       <button class="btn-toggle-map" id="btnVeilleTout" onclick="toggleVeilleToutesStations()">Afficher aussi les OK</button>
     </div>
 
@@ -774,11 +772,11 @@ window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
       }).addTo(window.carteChoixSecteur);
 
       const pinsMir = [
-        { id: "dijon",      label: "Dijon (89)",      coords: [47.32, 5.04] },
-        { id: "besancon",   label: "Besançon (55)",   coords: [47.24, 6.02] },
-        { id: "troyes",     label: "Troyes (53)",     coords: [48.30, 4.07] },
-        { id: "nancy",      label: "Nancy (71)",      coords: [48.69, 6.18] },
-        { id: "strasbourg", label: "Strasbourg (43)", coords: [48.57, 7.75] }
+        { id: "dijon",      label: "Dijon",      coords: [47.32, 5.04] },
+        { id: "besancon",   label: "Besançon",   coords: [47.24, 6.02] },
+        { id: "troyes",     label: "Troyes",     coords: [48.30, 4.07] },
+        { id: "nancy",      label: "Nancy",      coords: [48.69, 6.18] },
+        { id: "strasbourg", label: "Strasbourg", coords: [48.57, 7.75] }
       ];
 
       pinsMir.forEach(p => {
@@ -2102,7 +2100,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
           
           document.getElementById('configCard').style.display = 'none'; document.getElementById('zoneReseau').style.display = 'none';
           document.getElementById('zoneDetailContainer').style.display = 'none'; document.getElementById('zoneTerrain').style.display = 'block';
-          window.demarrerGeolocalisation();
+          window.demarrerGeolocalisation();document.getElementById('blocBtnContacts').style.display = 'none';
       } else {
           window.modeActuel = 'supervision'; document.body.classList.remove('bg-terrain');
           btn.innerHTML = 'Mode Terrain 📍'; btn.classList.remove('mode-supervision');
@@ -2416,12 +2414,23 @@ window.enregistrerEtalonnage = async function() {
   // FONCTIONS MODE VEILLE (J-1 / 24h GLISSANTES)
   // ==========================================================
   window.veilleDataCache = null;
-  window.veilleFiltrePortee = 'secteur';
   window.veilleAfficherOk = false;
   window.veilleModeCarte = 'anomalies';
   window.carteVeille = null;
   window.coucheMarqueursVeille = null;
+window.veilleTriCol = 'anomalies';
+  window.veilleTriSens = 'asc';
 
+  window.trierTableauVeille = function(col) {
+      if (window.veilleTriCol === col) {
+          window.veilleTriSens = window.veilleTriSens === 'asc' ? 'desc' : 'asc';
+      } else {
+          window.veilleTriCol = col;
+          // Par défaut : du plus grand au plus petit pour Tx, Pluie et Rafales ; l'inverse pour Tn, Complétude, Station et Anomalies
+          window.veilleTriSens = ['tx', 'pluie', 'raf_max'].includes(col) ? 'desc' : 'asc';
+      }
+      afficherTableauVeille(false);
+  };
   function getPluieColor(mm) {
       if (mm <= 0)  return '#94a3b8';
       if (mm < 2)   return '#bae6fd';
@@ -2433,9 +2442,8 @@ window.enregistrerEtalonnage = async function() {
   }
 
   function majBoutonsVeilleUI() {
-      document.getElementById('btnVeilleSecteur').classList.toggle('active', window.veilleFiltrePortee === 'secteur');
-      document.getElementById('btnVeilleFrance').classList.toggle('active', window.veilleFiltrePortee === 'france');
-      document.getElementById('btnVeilleTout').classList.toggle('active', window.veilleAfficherOk);
+      const btnTout = document.getElementById('btnVeilleTout');
+      if (btnTout) btnTout.classList.toggle('active', window.veilleAfficherOk);
       ['anomalies', 'tn', 'tx', 'pluie', 'vent'].forEach(m => {
           const el = document.getElementById('btnVMap' + m.charAt(0).toUpperCase() + m.slice(1));
           if (el) el.classList.toggle('active', window.veilleModeCarte === m);
@@ -2474,7 +2482,7 @@ window.enregistrerEtalonnage = async function() {
       document.getElementById('zoneReseau').style.display = 'none';
       document.getElementById('zoneDetailContainer').style.display = 'none';
       document.getElementById('zoneTerrain').style.display = 'none';
-
+document.getElementById('blocBtnContacts').style.display = 'none';
       zoneVeille.style.display = 'block';
       btnVeille.innerHTML = '🖥️ Direct';
       btnVeille.style.background = '#3b82f6';
@@ -2494,12 +2502,6 @@ window.enregistrerEtalonnage = async function() {
           window.modeActuel = 'supervision';
       }
       _basculerModeOriginal();
-  };
-
-  window.setFiltreVeille = function(portee) {
-      window.veilleFiltrePortee = portee;
-      majBoutonsVeilleUI();
-      afficherTableauVeille(true);
   };
 
   window.toggleVeilleToutesStations = function() {
@@ -2555,13 +2557,11 @@ window.enregistrerEtalonnage = async function() {
       window.coucheMarqueursVeille.clearLayers();
 
       const sec = getSecteurActif();
-      const liste = window.veilleFiltrePortee === 'secteur'
-          ? data.stations.filter(s => sec.stations.includes(String(s.id)))
-          : data.stations;
+      const liste = data.stations.filter(s => sec.stations.includes(String(s.id)));
 
       const mode = window.veilleModeCarte;
       const zoom = window.carteVeille.getZoom();
-      const afficherLabels = (window.veilleFiltrePortee === 'secteur' && zoom >= 8) || zoom >= 9;
+      const afficherLabels = zoom >= 9;
 
       liste.forEach(s => {
           if (s.lat == null || s.lon == null) return;
@@ -2627,9 +2627,9 @@ window.enregistrerEtalonnage = async function() {
               fillOpacity: opacity
           }).bindPopup(popupHtml);
 
-          if (labelTxt && (afficherLabels || (mode === 'pluie' && s.pluie > 0 && window.veilleFiltrePortee === 'secteur'))) {
-              marker.bindTooltip(labelTxt, { permanent: true, direction: 'right', className: 'map-live-label', offset: [8, 0] });
-          }
+          if (labelTxt && afficherLabels) {
+    marker.bindTooltip(labelTxt, { permanent: true, direction: 'right', className: 'map-live-label', offset: [8, 0] });
+}
 
           window.coucheMarqueursVeille.addLayer(marker);
       });
@@ -2648,9 +2648,7 @@ window.enregistrerEtalonnage = async function() {
       const genDate = data.genere_le_utc ? new Date(data.genere_le_utc).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
       metaEl.textContent = `Généré le ${genDate} — Période : ${(data.periode_utc || data.date_veille || '').replace(/T/g, ' ').replace(/Z/g, ' UTC')}`;
 
-      const liste = window.veilleFiltrePortee === 'secteur'
-          ? data.stations.filter(s => sec.stations.includes(String(s.id)))
-          : data.stations;
+      const liste = data.stations.filter(s => sec.stations.includes(String(s.id)));
 
       let nbOk = 0, nbOrange = 0, nbRouge = 0;
       liste.forEach(s => {
@@ -2669,18 +2667,45 @@ window.enregistrerEtalonnage = async function() {
 
       const aAfficher = window.veilleAfficherOk ? liste : liste.filter(s => (s.anomalies || []).length > 0);
 
+      const col = window.veilleTriCol;
+      const dir = window.veilleTriSens === 'asc' ? 1 : -1;
+
       aAfficher.sort((a, b) => {
-          const score = s => !(s.anomalies && s.anomalies.length) ? 2 : (s.anomalies.some(x => x.niveau === 'rouge') ? 0 : 1);
-          return score(a) - score(b) || String(a.id).localeCompare(String(b.id));
+          if (col === 'anomalies') {
+              const score = s => !(s.anomalies && s.anomalies.length) ? 2 : (s.anomalies.some(x => x.niveau === 'rouge') ? 0 : 1);
+              return (score(a) - score(b)) * dir || String(a.id).localeCompare(String(b.id));
+          }
+          if (col === 'nom') {
+              const nomA = window.stationsMetaCache[a.id]?.nom || `Station ${a.id}`;
+              const nomB = window.stationsMetaCache[b.id]?.nom || `Station ${b.id}`;
+              return nomA.localeCompare(nomB) * dir;
+          }
+          const va = a[col];
+          const vb = b[col];
+          const aVide = va === null || va === undefined;
+          const bVide = vb === null || vb === undefined;
+          if (aVide && bVide) return 0;
+          if (aVide) return 1;  // Les "—" restent toujours en bas
+          if (bVide) return -1;
+          return (va - vb) * dir;
       });
 
       if (aAfficher.length === 0) {
-          document.getElementById('contenuVeille').innerHTML = `<p style="font-weight:700; color:#047857; text-align:center; padding:20px;">✅ Aucune anomalie détectée sur ${window.veilleFiltrePortee === 'secteur' ? sec.nom : 'la France'} !</p>`;
+          document.getElementById('contenuVeille').innerHTML = `<p style="font-weight:700; color:#047857; text-align:center; padding:20px;">✅ Aucune anomalie détectée sur ${sec.nom} !</p>`;
           return;
       }
 
+      const fl = c => window.veilleTriCol === c ? (window.veilleTriSens === 'asc' ? ' ▲' : ' ▼') : '';
+      const thClick = (c, lbl) => `<th onclick="trierTableauVeille('${c}')" style="cursor:pointer; user-select:none;" title="Trier par ${lbl}">${lbl}${fl(c)}</th>`;
+
       let html = `<table class="reseau"><thead><tr>
-          <th>Station</th><th>Complétude</th><th>Tn</th><th>Tx</th><th>Pluie</th><th>Raf. max</th><th>Anomalies détectées</th>
+          ${thClick('nom', 'Station')}
+          ${thClick('completude', 'Complétude')}
+          ${thClick('tn', 'Tn')}
+          ${thClick('tx', 'Tx')}
+          ${thClick('pluie', 'Pluie')}
+          ${thClick('raf_max', 'Raf. max')}
+          ${thClick('anomalies', 'Anomalies détectées')}
       </tr></thead><tbody>`;
 
       aAfficher.forEach(s => {
@@ -2715,7 +2740,93 @@ window.enregistrerEtalonnage = async function() {
 
       html += `</tbody></table>`;
       document.getElementById('contenuVeille').innerHTML = html;
-  }</script>
+  }
+// ==========================================================
+  // CONTACTS TELEPHONIQUES (APPEL DIRECT)
+  // ==========================================================
+  const CONTACTS_DEPANNAGE = {
+      aero: [
+          { titre: "CRA Bâle", numeros: [{ role: "CRA", tel: "03 68 08 11 08" }] },
+          { titre: "CRA Lyon", numeros: [{ role: "CRA", tel: "04 72 23 98 08" }] }
+      ],
+      systemes: [
+          { titre: "INFRASTRUCTURES", numeros: [{ role: "Référent", tel: "05 61 07 91 46" }, { role: "Tech 1", tel: "05 61 07 91 30" }, { role: "Tech 2", tel: "05 61 07 91 41" }] },
+          { titre: "COFFRETS ÉLECTRIQUES", numeros: [{ role: "Référent", tel: "05 61 07 91 46" }, { role: "Tech 1", tel: "05 61 07 91 12" }, { role: "Tech 2", tel: "05 61 07 91 18" }] },
+          { titre: "NIVOSE", numeros: [{ role: "Référent", tel: "05 61 07 91 05" }, { role: "Tech", tel: "05 61 07 91 42" }] },
+          { titre: "CHROME", numeros: [{ role: "Référent", tel: "05 61 07 91 10" }, { role: "Tech 1", tel: "05 61 07 91 16" }, { role: "Tech 2", tel: "05 61 07 91 09" }, { role: "Tech 3", tel: "05 61 07 91 12" }] },
+          { titre: "NICKEL", numeros: [{ role: "Référent", tel: "05 61 07 91 40" }, { role: "Tech 1", tel: "05 61 07 91 09" }, { role: "Tech 2", tel: "05 61 07 91 11" }] },
+          { titre: "OPALE - COBALT", numeros: [{ role: "Référent", tel: "05 61 07 91 40" }, { role: "Tech 1", tel: "05 61 07 91 41" }, { role: "Tech 2", tel: "05 61 07 91 11" }, { role: "Tech 3", tel: "05 61 07 91 45" }] },
+          { titre: "CONCENTRATION", numeros: [{ role: "Référent", tel: "03 83 39 06 17" }, { role: "Tech", tel: "05 61 07 91 16" }] },
+          { titre: "MERCURY", numeros: [{ role: "Référent", tel: "05 61 07 91 40" }, { role: "Tech 1", tel: "05 61 07 91 12" }, { role: "Tech 2", tel: "05 61 07 91 45" }, { role: "Tech 3", tel: "05 61 07 91 18" }] },
+          { titre: "PULSIA", numeros: [{ role: "Référent", tel: "05 61 07 91 46" }, { role: "Tech 1", tel: "05 61 07 96 78" }, { role: "Tech 2", tel: "05 61 07 91 30" }, { role: "Tech 3", tel: "05 61 07 91 18" }] },
+          { titre: "NAVIRES", numeros: [{ role: "Référent", tel: "05 61 07 91 40" }, { role: "Tech 1", tel: "05 61 07 91 41" }, { role: "Tech 2", tel: "05 61 07 91 42" }, { role: "Tech 3", tel: "05 61 07 96 78" }] }
+      ],
+      capteurs: [
+          { titre: "RESPONSABLE DE DIVISION", numeros: [{ role: "Resp. Division", tel: "05 61 07 91 33" }] },
+          { titre: "PWD22 / PWL111", numeros: [{ role: "Référent", tel: "05 61 07 91 27" }, { role: "Tech 1", tel: "05 61 07 91 43" }, { role: "Tech 2", tel: "05 61 07 91 23" }] },
+          { titre: "CL31", numeros: [{ role: "Référent", tel: "05 61 07 91 27" }, { role: "Tech 1", tel: "05 61 07 91 31" }, { role: "Tech 2", tel: "05 61 07 92 24" }] },
+          { titre: "DF320 / LU320", numeros: [{ role: "Référent", tel: "05 61 07 91 27" }, { role: "Tech 1", tel: "05 61 07 91 22" }, { role: "Tech 2", tel: "05 61 07 91 24" }] },
+          { titre: "FS11 / LM21", numeros: [{ role: "Référent", tel: "05 61 07 91 27" }, { role: "Tech", tel: "05 61 07 91 36" }] },
+          { titre: "VENT", numeros: [{ role: "Référent", tel: "05 61 07 92 28" }, { role: "Tech", tel: "05 61 07 91 24" }] },
+          { titre: "VENT YOUNG NIVOSE", numeros: [{ role: "Référent", tel: "05 61 07 92 28" }, { role: "Tech", tel: "05 61 07 91 22" }] },
+          { titre: "RAYONNEMENT", numeros: [{ role: "Référent", tel: "05 61 07 92 28" }, { role: "Tech 1", tel: "05 61 07 91 31" }, { role: "Tech 2", tel: "05 61 07 91 23" }] },
+          { titre: "PRÉCIPITATIONS (Pluvios & Détecteurs)", numeros: [{ role: "Référent", tel: "05 61 07 91 17" }, { role: "Tech 1", tel: "05 61 07 91 23" }, { role: "Tech 2", tel: "05 61 07 91 22" }] },
+          { titre: "HAUTEUR DE NEIGE", numeros: [{ role: "Référent", tel: "05 61 07 91 17" }, { role: "Tech 1", tel: "05 61 07 91 36" }, { role: "Tech 2", tel: "05 61 07 91 31" }] },
+          { titre: "NIVO", numeros: [{ role: "Référent", tel: "05 61 07 91 17" }, { role: "Tech", tel: "05 61 07 91 23" }] },
+          { titre: "HUMECTATION", numeros: [{ role: "Référent", tel: "05 61 07 91 17" }, { role: "Tech", tel: "05 61 07 91 23" }] },
+          { titre: "TEMPÉRATURE / HUMIDITÉ / PRESSION / ABRI", numeros: [{ role: "Référent", tel: "05 61 07 91 21" }, { role: "Tech 1", tel: "05 61 07 92 24" }, { role: "Tech 2", tel: "05 61 07 91 36" }] },
+          { titre: "SOLIA", numeros: [{ role: "Référent", tel: "05 61 07 91 21" }, { role: "Tech 1", tel: "05 61 07 91 31" }, { role: "Tech 2", tel: "05 61 07 91 43" }] },
+          { titre: "SMOSMANIA", numeros: [{ role: "Référent", tel: "05 61 07 91 21" }, { role: "Tech 1", tel: "05 61 07 91 36" }, { role: "Tech 2", tel: "05 61 07 91 43" }, { role: "Tech 3", tel: "05 61 07 92 24" }] },
+          { titre: "AFFICHEURS", numeros: [{ role: "Référent", tel: "05 61 07 91 01" }, { role: "Tech", tel: "05 61 07 92 24" }] }
+      ]
+  };
 
+  window.ouvrirModaleContacts = function() {
+      document.getElementById('modaleContacts').style.display = 'flex';
+      afficherOngletContact('aero');
+  };
+
+  window.fermerModaleContacts = function() {
+      document.getElementById('modaleContacts').style.display = 'none';
+  };
+
+  window.afficherOngletContact = function(cat) {
+      document.getElementById('tabContactAero').classList.toggle('active', cat === 'aero');
+      document.getElementById('tabContactSys').classList.toggle('active', cat === 'systemes');
+      document.getElementById('tabContactCap').classList.toggle('active', cat === 'capteurs');
+
+      const corps = document.getElementById('listeContactsBody');
+      corps.innerHTML = CONTACTS_DEPANNAGE[cat].map(item => {
+          const liens = item.numeros.map(n => {
+              const telClean = n.tel.replace(/\s+/g, '');
+              const bg = n.role.includes('Réf') || n.role.includes('Resp') || n.role === 'CRA' ? '#0056b3' : '#475569';
+              return `<a href="tel:${telClean}" style="display:inline-flex; align-items:center; gap:6px; background:${bg}; color:#fff; text-decoration:none; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700;">
+                  <span>${n.role} :</span> <span>📞 ${n.tel}</span>
+              </a>`;
+          }).join('');
+          return `<div style="background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:10px 12px;">
+              <div style="font-weight:800; font-size:13px; color:#0f172a; margin-bottom:8px;">${item.titre}</div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">${liens}</div>
+          </div>`;
+      }).join('');
+  };
+</script>
+<!-- MODALE CONTACTS TELEPHONIQUES -->
+<div id="modaleContacts" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:9999; justify-content:center; align-items:center; padding:12px;">
+  <div style="background:#f8fafc; color:#0f172a; border-radius:14px; max-width:650px; width:100%; max-height:85vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.4);">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:#0f172a; color:#fff;">
+      <strong style="font-size:16px;">📞 Contacts Dépannage</strong>
+      <button onclick="fermerModaleContacts()" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
+    </div>
+
+    <div style="display:flex; gap:6px; padding:10px 14px; background:#e2e8f0; border-bottom:1px solid #cbd5e1;">
+      <button class="btn-toggle-map active" id="tabContactAero" onclick="afficherOngletContact('aero')">✈️ Aéro / CRA</button>
+      <button class="btn-toggle-map" id="tabContactSys" onclick="afficherOngletContact('systemes')">🖥️ Systèmes</button>
+      <button class="btn-toggle-map" id="tabContactCap" onclick="afficherOngletContact('capteurs')">📡 Capteurs</button>
+    </div>
+
+    <div id="listeContactsBody" style="padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+</div>
 </body>
 </html>
