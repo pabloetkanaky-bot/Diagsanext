@@ -16,7 +16,6 @@ DEPTS = [
     "21", "52", "58", "71", "89",
     "01", "03", "10", "18", "39", "42", "45", "51", "55", "69", "70", "77", "88",
 ]
-HEURES = [f"{h:02d}:00:00Z" for h in range(24)]
 
 BASE_OBS_URL = "https://public-api.meteofrance.fr/public/DPPaquetObs/v1/paquet/stations/horaire"
 
@@ -73,19 +72,19 @@ def fetch_csv(url, retries=2):
             raise e
 
 
-def collecter_obs_veille(date_cible_str):
-    """Récupère les 24 heures (CSV) pour chaque département sur J-1 (UTC)."""
+def collecter_obs_24h(heures_utc):
+    """Récupère les 24 dernières heures pleines (CSV) pour chaque département."""
     stations = {}
     echecs_consecutifs = 0
 
-    for h_str in HEURES:
+    for dt_str in heures_utc:
         for dept in DEPTS:
-            url = f"{BASE_OBS_URL}?id_departement={dept}&date={date_cible_str}T{h_str}&format=csv"
+            url = f"{BASE_OBS_URL}?id_departement={dept}&date={dt_str}&format=csv"
             try:
                 texte = fetch_csv(url)
                 echecs_consecutifs = 0
             except Exception as e:
-                print(f"[WARN] {h_str} dept {dept} : {e}", flush=True)
+                print(f"[WARN] {dt_str} dept {dept} : {e}", flush=True)
                 echecs_consecutifs += 1
                 if echecs_consecutifs >= 5 and not stations:
                     print("[STOP] 5 échecs d'affilée au démarrage, arrêt rapide.", flush=True)
@@ -99,7 +98,7 @@ def collecter_obs_veille(date_cible_str):
 
             for obs in reader:
                 vtime = str(obs.get("validity_time") or "").strip()
-                if not vtime.startswith(date_cible_str):
+                if not vtime:
                     continue
 
                 sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "").strip()
@@ -158,7 +157,7 @@ def collecter_obs_veille(date_cible_str):
 
             time.sleep(0.7)
 
-        print(f"[INFO] Heure {h_str} terminée ({len(stations)} stations)", flush=True)
+        print(f"[INFO] {dt_str} terminée ({len(stations)} stations)", flush=True)
 
     return stations
 
@@ -246,15 +245,18 @@ def detecter_anomalies(stations):
 
 
 def main():
-    hier = datetime.now(timezone.utc) - timedelta(days=1)
-    date_str = hier.strftime("%Y-%m-%d")
+    now_utc = datetime.now(timezone.utc)
+    h_fin = now_utc.replace(minute=0, second=0, microsecond=0)
+    heures_utc = [(h_fin - timedelta(hours=i)).strftime("%Y-%m-%dT%H:00:00Z") for i in range(23, -1, -1)]
+    date_str = (now_utc - timedelta(days=1)).strftime("%Y-%m-%d")
 
-    stations = collecter_obs_veille(date_str)
+    stations = collecter_obs_24h(heures_utc)
     liste_stations, anomalies = detecter_anomalies(stations)
 
     sortie = {
         "date_veille": date_str,
-        "genere_le_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "periode_utc": f"{heures_utc[0]} -> {heures_utc[-1]}",
+        "genere_le_utc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "nb_stations": len(liste_stations),
         "nb_anomalies": len(anomalies),
         "anomalies": anomalies,
@@ -264,7 +266,7 @@ def main():
     with open("veille.json", "w", encoding="utf-8") as f:
         json.dump(sortie, f, ensure_ascii=False, separators=(",", ":"))
 
-    print(f"OK : veille.json généré pour {date_str} ({len(liste_stations)} stations, {len(anomalies)} anomalies)", flush=True)
+    print(f"OK : veille.json généré ({heures_utc[0]} -> {heures_utc[-1]}) : {len(liste_stations)} stations, {len(anomalies)} anomalies", flush=True)
 
 
 if __name__ == "__main__":
