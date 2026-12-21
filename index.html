@@ -370,6 +370,25 @@
         font-size: 9px;
       }
     }
+/* === ICÔNES ÉTAT RADARS SUR CARTE DIRECT === */
+    .radar-pin {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      background-color: #64748b;
+    }
+    .radar-pin.ok    { background-color: #10b981; }
+    .radar-pin.hs    { background-color: #ef4444; animation: radarPulse 1.8s infinite; }
+    .radar-pin svg   { width: 13px; height: 13px; stroke: #ffffff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    @keyframes radarPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7), 0 2px 6px rgba(0, 0, 0, 0.45); }
+      50%      { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0), 0 2px 6px rgba(0, 0, 0, 0.45); }
+    }
   </style>
 </head>
 <body class="bg-sunny">
@@ -440,6 +459,7 @@
     <div class="legende-container" id="legendeBase">
       <div class="legende-titre">État de fonctionnement des stations</div>
       <div><span style="background:rgba(16, 185, 129, 0.8);"></span> OK</div><div><span style="background:rgba(245, 158, 11, 0.8);"></span> Alerte (Capteur)</div><div><span style="background:rgba(239, 68, 68, 0.8);"></span> En défaut / Muette (> 30 min)</div>
+      <div><span style="background:#10b981; border:1px solid #fff;"></span> / <span style="background:#ef4444; border:1px solid #fff; margin-left:0;"></span> Radar OK / HS (&gt; 10 min)</div>
     </div>
     <div class="legende-container" id="legendeTemp" style="display:none;">
       <div class="legende-titre">Échelle des températures</div>
@@ -919,6 +939,99 @@ window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
       window.radarActif = show; let displayDiv = document.getElementById('radar-time-display'); if (displayDiv) displayDiv.style.opacity = show ? '1' : '0';
       if (!show) window.radarLayers.forEach(layer => layer.setOpacity(0));
   }
+// Coordonnées approximatives (à ajuster si besoin au radôme exact)
+  const RADARS_SUPERVISION = [
+    { id: "65", nom: "Blaisy-Haut",  lat: 47.37, lon: 4.74 },
+    { id: "67", nom: "Montancy",     lat: 47.35, lon: 6.95 },
+    { id: "52", nom: "Arcis-Troyes", lat: 48.54, lon: 4.14 },
+    { id: "47", nom: "Nancy",        lat: 48.70, lon: 6.20 },
+    { id: "58", nom: "St-Nizier",    lat: 46.08, lon: 4.47 }
+    // Optionnel : { id: "42", nom: "Bourges", lat: 47.06, lon: 2.37 }
+  ];
+  const SEUIL_RADAR_HS_MIN = 10; // Passer à 10 pour calquer Météociel
+
+  function createRadarIcon(statut) {
+    const svg = `<svg viewBox="0 0 24 24">
+      <path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="#ffffff" stroke="none"/>
+      <path d="M16.24 7.76a6 6 0 0 1 0 8.49"/>
+      <path d="M7.76 16.24a6 6 0 0 1 0 -8.49"/>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      <path d="M4.93 19.07a10 10 0 0 1 0 -14.14"/>
+    </svg>`;
+    return L.divIcon({
+      html: `<div class="radar-pin ${statut}">${svg}</div>`,
+      className: '',
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+      popupAnchor: [0, -11]
+    });
+  }
+
+  window.chargerEtatRadars = async function() {
+    if (!window.carteReseau) return;
+    const cleApi = document.getElementById("apikey").value.trim();
+    if (!cleApi) return;
+
+    if (!window.coucheRadars) {
+      window.coucheRadars = L.layerGroup().addTo(window.carteReseau);
+    }
+    window.coucheRadars.clearLayers();
+
+    // Place les icônes grises immédiatement, puis bascule vert / rouge au retour API
+    const marqueurs = {};
+    RADARS_SUPERVISION.forEach(r => {
+      const m = L.marker([r.lat, r.lon], {
+        icon: createRadarIcon('loading'),
+        zIndexOffset: 200
+      })
+        .bindPopup(`<b>📡 Radar ${r.nom} (${r.id})</b><br><i>Vérification en cours…</i>`)
+        .addTo(window.coucheRadars);
+      marqueurs[r.id] = m;
+    });
+
+    await Promise.all(RADARS_SUPERVISION.map(async (r) => {
+      const m = marqueurs[r.id];
+      try {
+        const url = urlProxy(`/public/DPRadar/v1/stations/${r.id}/observations/REFLECTIVITE`, {});
+        const res = await fetch(url, { headers: { apikey: cleApi } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        const lienProduit = Array.isArray(data.links) ? data.links.find(l => l.validity_time) : null;
+        const vTime = lienProduit ? lienProduit.validity_time : null;
+        if (!vTime) throw new Error("Pas d'horodatage");
+
+        const dt = new Date(vTime);
+        const ageMin = Math.round((Date.now() - dt.getTime()) / 60000);
+        const estOk = ageMin <= SEUIL_RADAR_HS_MIN;
+        const dateLocale = dt.toLocaleString('fr-FR', {
+          day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+        const ageTxt = ageMin <= 0
+          ? "à l'instant"
+          : (ageMin < 120 ? `il y a ${ageMin} min` : `il y a ${Math.round(ageMin / 60)} h`);
+
+        m.setIcon(createRadarIcon(estOk ? 'ok' : 'hs'));
+        m.setPopupContent(
+          `<div style="font-family:'Inter',sans-serif; font-size:12px;">` +
+          `<b>📡 Radar ${r.nom} (${r.id})</b><br>` +
+          (estOk
+            ? `<span style="color:#047857; font-weight:800;">🟢 Opérationnel</span>`
+            : `<span style="color:#b91c1c; font-weight:800;">🔴 Hors service / Retard</span>`) +
+          `<br>Dernière image : <b>${dateLocale}</b> (${ageTxt})` +
+          `</div>`
+        );
+      } catch (e) {
+        m.setIcon(createRadarIcon('hs'));
+        m.setPopupContent(
+          `<div style="font-family:'Inter',sans-serif; font-size:12px;">` +
+          `<b>📡 Radar ${r.nom} (${r.id})</b><br>` +
+          `<span style="color:#b91c1c; font-weight:800;">🔴 Erreur / Injoignable</span><br>` +
+          `<i>${e.message}</i></div>`
+        );
+      }
+    }));
+  };
 
   function createStationIcon(statut, lettre, overrideBgColor = null) {
     let bgColor = '#64748b'; let borderColor = '#41464b'; 
@@ -1301,10 +1414,11 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
       coucheMarqueurs = L.featureGroup().addTo(window.carteReseau);
       window.carteReseau.on('zoomend', () => { if (window.modeAffichageCarte !== 'none') { window.changerModeCarte(window.modeAffichageCarte, true); } });
       initRadarRainViewer(window.carteReseau);
-    } else {
+   } else {
       coucheMarqueurs.clearLayers();
     }
     window.marqueursLeaflet = {}; setTimeout(() => window.carteReseau.invalidateSize(), 100);
+    chargerEtatRadars();
 
     const cacheKey = `meteo_cache_${window.secteurActif}_final`; const cacheTimeKey = `meteo_cache_time_${window.secteurActif}_final`; const maintenantMs = Date.now();
 
