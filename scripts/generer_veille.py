@@ -97,6 +97,7 @@ def fetch_csv(url, retries=2):
 def collecter_obs_24h(heures_utc):
     """Récupère les 24 dernières heures pleines (1 appel/heure = France entière)."""
     stations = {}
+    heures_reussies = []
     echecs_consecutifs = 0
 
     for dt_str in heures_utc:
@@ -104,12 +105,13 @@ def collecter_obs_24h(heures_utc):
         try:
             texte = fetch_csv(url)
             echecs_consecutifs = 0
+            heures_reussies.append(dt_str)
         except Exception as e:
             print(f"[WARN] {dt_str} : {e}", flush=True)
             echecs_consecutifs += 1
             if echecs_consecutifs >= 3 and not stations:
                 print("[STOP] 3 échecs d'affilée au démarrage, arrêt rapide.", flush=True)
-                return stations
+                return stations, heures_reussies
             time.sleep(0.7)
             continue
 
@@ -226,7 +228,7 @@ def collecter_obs_24h(heures_utc):
         print(f"[INFO] {dt_str} terminée ({len(stations)} stations)", flush=True)
         time.sleep(0.7)
 
-    return stations
+    return stations, heures_reussies
 
 
 def temp_corrigee_altitude(t_voisine, alt_voisine, alt_station):
@@ -240,6 +242,8 @@ def detecter_anomalies(stations, heures_utc):
     """Compare chaque station à ses voisines (<= 80 km) et détecte les capteurs figés ou en dérive."""
     liste = list(stations.values())
     anomalies_globales = []
+    nb_heures = len(heures_utc)
+    seuil_rouge_comp = max(1, nb_heures - 6)
 
     for st in liste:
         st["completude"] = len(st["heures"])
@@ -254,18 +258,19 @@ def detecter_anomalies(stations, heures_utc):
         st["u_min"] = min(st["vals_u"]) if st["vals_u"] else None
         st["u_med"] = round(statistics.median(st["vals_u"]), 1) if st["vals_u"] else None
         st["pmer_med"] = round(statistics.median(st["vals_pmer"]), 1) if st["vals_pmer"] else None
+
     for st in liste:
         st["anomalies"] = []
 
-        # 0. Complétude globale
-        if st["completude"] < 24:
-            niv = "rouge" if st["completude"] <= 18 else "orange"
+        # 0. Complétude globale (basée uniquement sur les heures où l'API a répondu)
+        if st["completude"] < nb_heures:
+            niv = "rouge" if st["completude"] <= seuil_rouge_comp else "orange"
             manques = st["heures_manquantes"]
             detail = f" ({', '.join(manques)})" if 0 < len(manques) <= 6 else ""
             st["anomalies"].append({
                 "type": "completude",
                 "niveau": niv,
-                "msg": f"Complétude {st['completude']}/24h{detail}",
+                "msg": f"Complétude {st['completude']}/{nb_heures}h{detail}",
             })
 
         # Capteurs figés (indépendant des voisines)
@@ -340,11 +345,11 @@ def detecter_anomalies(stations, heures_utc):
         vals_rr = [v["pluie"] for v in voisines if v["heures_rr"] >= 20 or v["pluie"] > 0]
         med_rr = statistics.median(vals_rr) if len(vals_rr) >= 3 else None
 
-        if st["completude"] >= 18 and st["heures_rr"] == 0 and (med_rr is not None and med_rr >= 3.0):
+        if st["completude"] >= seuil_rouge_comp and st["heures_rr"] == 0 and (med_rr is not None and med_rr >= 3.0):
             st["anomalies"].append({
                 "type": "pluie",
                 "niveau": "orange" if risque_gel else "rouge",
-                "msg": f"Pluvio sans rr1 (0/24h) vs {med_rr:.1f} mm" + (" (gel/neige)" if risque_gel else ""),
+                "msg": f"Pluvio sans rr1 (0/{nb_heures}h) vs {med_rr:.1f} mm" + (" (gel/neige)" if risque_gel else ""),
             })
         elif med_rr is not None:
             if st["pluie"] == 0 and med_rr >= 3.0:
@@ -446,7 +451,7 @@ def detecter_anomalies(stations, heures_utc):
                     })
 
         # 8. Manques horaires sur capteurs optionnels (rayonnement / insolation)
-        if st["completude"] >= 18:
+        if st["completude"] >= seuil_rouge_comp:
             if 0 < st["heures_ray"] <= st["completude"] - 2:
                 manquantes = st["completude"] - st["heures_ray"]
                 st["anomalies"].append({
@@ -479,12 +484,13 @@ def detecter_anomalies(stations, heures_utc):
 
 def main():
     now_utc = datetime.now(timezone.utc)
-    h_fin = now_utc.replace(minute=0, second=0, microsecond=0)
+    # Décalage d'1h pour n'interroger que des heures pleinement consolidées côté Météo-France
+    h_fin = now_utc.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
     heures_utc = [(h_fin - timedelta(hours=i)).strftime("%Y-%m-%dT%H:00:00Z") for i in range(23, -1, -1)]
     date_str = (now_utc - timedelta(days=1)).strftime("%Y-%m-%d")
 
-    stations = collecter_obs_24h(heures_utc)
-    liste_stations, anomalies = detecter_anomalies(stations, heures_utc)
+    stations, heures_reussies = collecter_obs_24h(heures_utc)
+    liste_stations, anomalies = detecter_anomalies(stations, heures_reussies)
 
     sortie = {
         "date_veille": date_str,
