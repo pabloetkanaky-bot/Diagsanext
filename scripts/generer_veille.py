@@ -522,8 +522,9 @@ def detecter_anomalies(stations, heures_utc):
 
 def main():
     now_utc = datetime.now(timezone.utc)
-    # Décalage d'1h pour n'interroger que des heures pleinement consolidées côté Météo-France
-    h_fin = now_utc.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
+    # Si on lance avant H+25 (ex. run manuel à H+05), on reste à H-1 pour éviter les faux positifs
+    decalage = 1 if now_utc.minute < 25 else 0
+    h_fin = now_utc.replace(minute=0, second=0, microsecond=0) - timedelta(hours=decalage)
     heures_utc = [(h_fin - timedelta(hours=i)).strftime("%Y-%m-%dT%H:00:00Z") for i in range(23, -1, -1)]
     date_str = (now_utc - timedelta(days=1)).strftime("%Y-%m-%d")
 
