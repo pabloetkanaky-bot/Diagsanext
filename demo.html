@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Diag SA NEXT [DÉMO] - MIR 21</title>
+
+  <meta name="theme-color" content="#0056b3">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Diag SA Démo">
+
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Nunito:wght@800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary-color: #0056b3;
+      --glass-bg: rgba(255, 255, 255, 0.25);
+      --glass-border: rgba(255, 255, 255, 0.2);
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 20px;
+      color: #1e293b;
+      background-color: #e0e5ec;
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      transition: background-image 1.5s ease-in-out;
+      min-height: 100vh;
+    }
+
+    body.bg-sunny { background-image: url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80'); }
+    body.bg-warning { background-image: url('https://images.unsplash.com/photo-1486911278844-a81c5267e227?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80'); }
+    body.bg-stormy { background-image: url('https://images.unsplash.com/photo-1428592953211-077101b2021b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80'); }
+    body.bg-terrain { background-color: #1e293b; background-image: none; color: white; }
+
+    .demo-banner {
+      max-width: 1050px;
+      margin: 0 auto 14px auto;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      border: 1px solid rgba(105, 179, 231, 0.45);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .demo-pill {
+      background: #f59e0b;
+      color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+    }
+
+    .header-container { max-width: 1050px; margin: 0 auto 20px auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .header-left { display: flex; align-items: center; gap: 15px; }
+    .header-logo { width: 82px; height: 82px; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.4); border: 2px solid rgba(255, 255, 255, 0.4); flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: rgba(15,23,42,0.45); backdrop-filter: blur(4px); font-size: 36px; }
+    .header-text { text-align: left; display: flex; flex-direction: column; justify-content: center; text-shadow: 0 3px 10px rgba(0,0,0,0.6); }
+    .header-text h1 { margin: 0; font-family: 'Nunito', sans-serif; font-size: 36px; font-weight: 900; letter-spacing: -0.5px; color: #ffffff; line-height: 1; }
+    .header-text p { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: #f8fafc; opacity: 0.95; letter-spacing: 0.5px; line-height: 1; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .btn-toggle-app { width: auto; background: #10b981; color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: transform 0.2s; }
+    .btn-toggle-app:active { transform: scale(0.95); }
+    .btn-toggle-app.mode-supervision { background: #3b82f6; }
+
+    .container { max-width: 1050px; margin: 0 auto; }
+
+    .card { background: var(--glass-bg); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 20px; border-radius: var(--radius); box-shadow: 0 8px 32px rgba(0,0,0,0.2); border: 1px solid var(--glass-border); margin-bottom: 20px; animation: fadeIn 0.4s ease-out; }
+    body.bg-terrain .card { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255,255,255,0.12); color: white; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    h2 { color: #004494; margin-top: 0; font-size: 20px; text-shadow: 0 1px 3px rgba(255,255,255,0.7); }
+    body.bg-terrain h2, body.bg-terrain label { color: white; text-shadow: none; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; font-weight: 600; margin-bottom: 8px; color: #1e293b; text-shadow: 0 1px 2px rgba(255,255,255,0.6); }
+    input, button, select, textarea { width: 100%; padding: 12px; border: 1px solid rgba(203, 213, 225, 0.5); border-radius: 6px; box-sizing: border-box; font-size: 15px; font-family: 'Inter', sans-serif; background: rgba(255,255,255,0.6); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(0,86,179,0.1); background: rgba(255,255,255,0.9); }
+    body.bg-terrain input, body.bg-terrain select, body.bg-terrain textarea { background: rgba(15, 23, 42, 0.9); color: white; border: 1px solid rgba(255,255,255,0.2); font-size: 16px; padding: 14px; }
+
+    .btn-primary { background: linear-gradient(135deg, rgba(0,86,179,0.85), rgba(0,123,255,0.85)); color: white; border: none; font-weight: bold; cursor: pointer; transition: all 0.2s ease; font-size: 16px; padding: 14px; box-shadow: 0 4px 15px rgba(0,123,255,0.3); }
+    .btn-primary:hover { transform: translateY(-1px); background: linear-gradient(135deg, #0056b3, #007bff); }
+
+    .btn-terrain { background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; font-weight: 800; cursor: pointer; font-size: 16px; padding: 15px; border-radius: 12px; margin-bottom: 10px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+    .btn-terrain-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .btn-terrain-orange { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .btn-terrain-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    .btn-terrain-dark { background: linear-gradient(135deg, #475569, #334155); }
+
+    .btn-action { display: inline-block; padding: 8px 16px; font-size: 13px; font-weight: bold; border-radius: 6px; text-decoration: none; cursor: pointer; border: none; color: white; margin-right: 5px; margin-bottom: 5px; transition: 0.2s; width: auto; }
+    .btn-action:hover { transform: translateY(-1px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+    .btn-refresh { background-color: rgba(108, 117, 125, 0.85); }
+    .btn-hist { background-color: rgba(23, 162, 184, 0.85); }
+
+    .btn-icon { background: transparent; border: none; padding: 0; margin-left: 8px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; font-size: 20px; }
+
+    .btn-toggle-map { width: auto; padding: 7px 14px; font-size: 13px; font-weight: 700; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.4); color: #1e293b; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .btn-toggle-map:hover { background: rgba(255, 255, 255, 0.75); transform: translateY(-1px); }
+    .btn-toggle-map.active { background: #0056b3; color: #ffffff; border-color: #0056b3; box-shadow: 0 2px 8px rgba(0,86,179,0.35); }
+
+    .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; margin-bottom: 15px; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 5px; background: rgba(255,255,255,0.18); backdrop-filter: blur(4px); }
+    th, td { border: 1px solid rgba(255, 255, 255, 0.3); text-align: left; padding: 8px; }
+    th { background-color: rgba(0, 51, 102, 0.72); color: white; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+    tr:nth-child(even) { background-color: rgba(255, 255, 255, 0.1); }
+    tr:hover { background-color: rgba(255, 255, 255, 0.25); }
+
+    .reseau-resume { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px; }
+    .reseau-compteur { flex:1; min-width:90px; padding:10px; border-radius:8px; text-align:center; background: rgba(255,255,255,0.35); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.35); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .reseau-compteur .n { font-size:24px; font-weight:800; display:block; margin-bottom: 3px; text-shadow: 0 1px 2px rgba(255,255,255,0.7); }
+    .reseau-compteur .l { font-size:11px; font-weight:700; color: #1e293b; }
+
+    .c-ok { border-bottom: 5px solid rgba(16, 185, 129, 0.85); color: #047857; }
+    .c-warn { border-bottom: 5px solid rgba(245, 158, 11, 0.85); color: #b45309; }
+    .c-fault { border-bottom: 5px solid rgba(239, 68, 68, 0.85); color: #b91c1c; }
+
+    table.reseau th { position:sticky; top:0; z-index: 2; text-align:center; }
+    table.reseau td { text-align:center; white-space:nowrap; padding: 10px; }
+    table.reseau td:first-child, table.reseau th:first-child { text-align:left; }
+
+    #contenuHistorique .table-responsive { max-height: 460px; overflow: auto; }
+    #contenuHistorique th, #contenuHistorique td { padding: 6px 8px; font-size: 11px; line-height: 1.2; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.15); }
+    #contenuHistorique th { position: sticky; top: 0; z-index: 4; background-color: #0f172a; color: #ffffff; }
+    #contenuHistorique th:first-child { position: sticky; left: 0; z-index: 5; background-color: #020617; }
+    #contenuHistorique td:first-child { position: sticky; left: 0; z-index: 2; background-color: #f8fafc; color: #0f172a; box-shadow: 2px 0 5px rgba(0,0,0,0.1); }
+    #contenuHistorique tr:nth-child(even) td:first-child { background-color: #f1f5f9; }
+
+    .cell-ok { background: rgba(236, 253, 245, 0.45); }
+    .cell-warn { background: rgba(254, 243, 199, 0.8) !important; color: #b45309 !important; font-weight: 800 !important; border: 1.5px solid #f59e0b !important; }
+    .cell-fault { background: rgba(254, 226, 226, 0.8) !important; color: #b91c1c !important; font-weight: 800 !important; border: 1.5px solid #ef4444 !important; }
+    .cell-na { background: rgba(248, 250, 252, 0.35); color:#475569; font-style:italic; }
+    .age-stale { color:#b91c1c; font-weight:bold; }
+
+    .legende-container { font-size: 12px; color: #1e293b; margin-top: 10px; line-height: 1.8; font-weight: 700; text-shadow: 0 1px 2px rgba(255,255,255,0.6); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .legende-container span { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 4px; vertical-align: middle; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    .legende-titre { width: 100%; font-size: 13px; color: #0056b3; margin-bottom: 2px; border-bottom: 1px solid rgba(0,0,0,0.1); padding-bottom: 2px; }
+
+    #mapReseau { border: 2px solid rgba(255,255,255,0.5); border-radius: var(--radius); margin-bottom: 15px; z-index: 1; cursor: pointer; height: 500px; width: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+
+    .map-live-label { background: rgba(255, 255, 255, 0.92) !important; border: 1px solid rgba(0,0,0,0.2) !important; border-radius: 6px !important; padding: 3px 6px !important; color: #0f172a !important; font-weight: 800 !important; font-size: 11px !important; box-shadow: 0 2px 4px rgba(0,0,0,0.3) !important; white-space: nowrap; }
+    .map-live-label::before { display: none; }
+    .radar-time-control { background: rgba(255,255,255,0.88); padding: 6px 10px; border-radius: 6px; font-weight: 800; font-size: 13px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); pointer-events: none; transition: opacity 0.3s; margin: 10px; color: #0f172a; border: 1px solid rgba(0,0,0,0.1); }
+
+    .img-apercu-maintenance { width: 100%; max-width: 240px; height: 150px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.4); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); display: block; }
+
+    .modal-secteur-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(8px); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-secteur-box { background: rgba(255, 255, 255, 0.95); color: #0f172a; max-width: 520px; width: 100%; padding: 24px; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); text-align: center; }
+    .modal-secteur-box h2 { margin-top: 0; color: #0056b3; text-shadow: none; }
+    #mapChoixSecteur { width: 100%; height: 340px; border-radius: 12px; border: 1px solid #cbd5e1; margin-bottom: 10px; z-index: 1; }
+    .mir-pill { background: #0056b3; color: #ffffff; border: 2px solid #ffffff; border-radius: 20px; padding: 4px 10px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 800; white-space: nowrap; box-shadow: 0 3px 8px rgba(0,0,0,0.35); cursor: pointer; display: inline-block; transform: translate(-50%, -50%); transition: transform 0.15s, background 0.15s; }
+    .mir-pill:hover { background: #10b981; transform: translate(-50%, -50%) scale(1.1); }
+    .btn-fermer-modale { margin-top: 8px; background: transparent; border: 1px solid #cbd5e1; color: #475569; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; width: auto; }
+
+    #contenuVeille { max-height: 70vh; overflow: auto; }
+    #contenuVeille table.reseau th, #contenuVeille table.reseau td { padding: 7px 8px; font-size: 12px; line-height: 1.25; }
+    #contenuVeille table.reseau th { position: sticky; top: 0; z-index: 3; background-color: #003366; }
+    #contenuVeille table.reseau th:first-child { position: sticky; left: 0; z-index: 5; background-color: #00264d; }
+    #contenuVeille table.reseau td:first-child { position: sticky; left: 0; z-index: 2; background-color: #f8fafc; color: #0f172a; box-shadow: 2px 0 5px rgba(0, 0, 0, 0.12); }
+    #contenuVeille table.reseau tr:nth-child(even) td:first-child { background-color: #eef2f6; }
+    .veille-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; margin: 1px 2px; white-space: nowrap; }
+    .veille-manques { font-size: 10px; font-weight: 700; color: #b91c1c; margin-top: 2px; white-space: normal; }
+
+    .radar-pin { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); background-color: #64748b; }
+    .radar-pin.ok { background-color: #10b981; }
+    .radar-pin.hs { background-color: #ef4444; animation: radarPulse 1.8s infinite; }
+    .radar-pin svg { width: 13px; height: 13px; stroke: #ffffff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    @keyframes radarPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7), 0 2px 6px rgba(0, 0, 0, 0.45); }
+      50%      { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0), 0 2px 6px rgba(0, 0, 0, 0.45); }
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 8px; }
+      .header-text h1 { font-size: 20px; }
+      .header-text p { font-size: 12px; }
+      .header-logo { width: 46px; height: 46px; font-size: 22px; border-radius: 10px; }
+      .btn-toggle-app { padding: 6px 10px; font-size: 11px; }
+      .card { padding: 10px; margin-bottom: 10px; }
+      #mapReseau { height: 70vh; min-height: 440px; }
+      .btn-toggle-map { padding: 5px 10px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body class="bg-sunny">
+
+<div class="demo-banner">
+  <div><span class="demo-pill">MODE DÉMO</span> Données simulées hors-ligne — Aucun appel API (Météo-France, CheckWX, Supabase déconnectés).</div>
+  <div style="opacity:0.85;">Testez librement : F5 réinitialise le bac à sable.</div>
+</div>
+
+<div class="header-container">
+  <div class="header-left">
+    <div class="header-logo">
+      <img src="icon.png" alt="Logo" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.parentElement.textContent='🌦️';">
+    </div>
+    <div class="header-text">
+      <h1>Diag SA <span style="color: #69b3e7;">NEXT</span></h1>
+      <p id="sousTitreSecteur">Supervision — MIR 21 (Dijon)</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-toggle-app" style="background: #6366f1;" onclick="ouvrirModaleSecteur(true)" title="Changer de secteur">🗺️ Secteur</button>
+    <button id="btnBasculerVeille" class="btn-toggle-app" style="background: #f59e0b;" onclick="basculerVeille()">📊 Veille</button>
+    <button id="btnBasculerTerrain" class="btn-toggle-app" onclick="basculerMode()">Mode Terrain 📍</button>
+  </div>
+</div>
+
+<!-- MODALE CHOIX DE SECTEUR -->
+<div id="modalChoixSecteur" class="modal-secteur-overlay">
+  <div class="modal-secteur-box">
+    <h2>🌍 Choisissez un secteur (Démo)</h2>
+    <p style="font-size: 13px; color: #475569; margin: 0 0 12px;">Cliquez sur une MIR pour charger son jeu de données simulé.</p>
+    <div id="mapChoixSecteur"></div>
+    <button id="btnFermerModaleSecteur" class="btn-fermer-modale" onclick="document.getElementById('modalChoixSecteur').style.display='none'">Annuler</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- ZONE DIRECT -->
+  <div id="zoneReseau" class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 8px;">
+      <h2 style="margin:0;">🌍 Cartographie en direct (Simulée)</h2>
+      <button id="btnRefreshMap" onclick="scannerRegion(true)" style="width:auto; padding: 8px 16px; font-size: 13px; background: rgba(100, 116, 139, 0.85); font-weight:bold; color:white; border:none; border-radius:6px; cursor:pointer;">🔄 Simuler actualisation</button>
+    </div>
+
+    <div class="reseau-resume">
+      <div class="reseau-compteur c-ok"><span class="n" id="cnt-ok">0</span><span class="l">STATIONS OK</span></div>
+      <div class="reseau-compteur c-warn"><span class="n" id="cnt-warn">0</span><span class="l">EN ALERTE</span></div>
+      <div class="reseau-compteur c-fault"><span class="n" id="cnt-fault">0</span><span class="l">EN DÉFAUT</span></div>
+    </div>
+
+    <div style="display:flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+      <span style="font-size: 13px; font-weight: 700; color: #1e293b;">Afficher :</span>
+      <button class="btn-toggle-map" id="btnModeTemp" onclick="changerModeCarte('temp')">🌡️ Temp.</button>
+      <button class="btn-toggle-map" id="btnModeVent" onclick="changerModeCarte('vent')">💨 Vent</button>
+      <button class="btn-toggle-map" id="btnModePluie" onclick="changerModeCarte('pluie')">🌧️ Précipitations</button>
+      <button class="btn-toggle-map" id="btnModeHumidite" onclick="changerModeCarte('humidite')">💧 Humidité</button>
+      <button class="btn-toggle-map" id="btnModeVisibilite" onclick="changerModeCarte('visibilite')">🌫️ Visibilité</button>
+    </div>
+
+    <div id="mapReseau"></div>
+
+    <div class="legende-container" id="legendeBase">
+      <div class="legende-titre">État de fonctionnement des stations</div>
+      <div><span style="background:rgba(16, 185, 129, 0.85);"></span> OK</div>
+      <div><span style="background:rgba(245, 158, 11, 0.85);"></span> Alerte (Capteur)</div>
+      <div><span style="background:rgba(239, 68, 68, 0.85);"></span> En défaut / Muette (&gt; 30 min)</div>
+      <div><span style="background:#10b981; border:1px solid #fff;"></span> / <span style="background:#ef4444; border:1px solid #fff; margin-left:0;"></span> Radar OK / HS (&gt; 12 min)</div>
+    </div>
+    <div class="legende-container" id="legendeTemp" style="display:none;">
+      <div class="legende-titre">Échelle des températures</div>
+      <div><span style="background:#1e3a8a;"></span> ≤ 0°C</div><div><span style="background:#3b82f6;"></span> 0 à 5°C</div><div><span style="background:#0ea5e9;"></span> 5 à 10°C</div><div><span style="background:#10b981;"></span> 10 à 15°C</div><div><span style="background:#eab308;"></span> 15 à 20°C</div><div><span style="background:#f97316;"></span> &gt; 20°C</div>
+    </div>
+    <div class="legende-container" id="legendeHumidite" style="display:none;">
+      <div class="legende-titre">Échelle de l'humidité relative</div>
+      <div><span style="background:#b45309;"></span> &lt; 30%</div><div><span style="background:#f59e0b;"></span> 30 à 50%</div><div><span style="background:#fcd34d;"></span> 50 à 70%</div><div><span style="background:#38bdf8;"></span> 70 à 90%</div><div><span style="background:#1e3a8a;"></span> 90 à 99%</div><div><span style="background:#000000;"></span> 100%</div>
+    </div>
+    <div class="legende-container" id="legendeVent" style="display:none;">
+      <div class="legende-titre">Échelle du vent (Rafales)</div>
+      <div><span style="background:#bfdbfe;"></span> &lt; 15 km/h</div><div><span style="background:#60a5fa;"></span> 15 à 30 km/h</div><div><span style="background:#3b82f6;"></span> 30 à 50 km/h</div><div><span style="background:#1d4ed8;"></span> 50 à 70 km/h</div><div><span style="background:#020617;"></span> &gt; 70 km/h</div>
+    </div>
+    <div class="legende-container" id="legendeVisibilite" style="display:none;">
+      <div class="legende-titre">Échelle de visibilité</div>
+      <div><span style="background:#581c87;"></span> &lt; 200 m</div><div><span style="background:#dc2626;"></span> 200 m à 1 km</div><div><span style="background:#f97316;"></span> 1 à 3 km</div><div><span style="background:#eab308;"></span> 3 à 5 km</div><div><span style="background:#0ea5e9;"></span> 5 à 10 km</div><div><span style="background:#10b981;"></span> ≥ 10 km</div>
+    </div>
+
+    <div id="zoneTableauAlertes" style="display:none; border-top: 1px solid rgba(255, 255, 255, 0.35); padding-top:20px; margin-top:20px;">
+      <h3 style="color:#b91c1c; margin-top:0; text-shadow: 0 1px 2px rgba(255,255,255,0.7);">⚠️ Stations nécessitant une attention</h3>
+      <div class="table-responsive">
+        <table class="reseau" id="tableReseau">
+          <thead id="theadReseau"></thead>
+          <tbody id="tbodyReseau"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DÉTAILS STATION -->
+  <div id="zoneDetailContainer" style="display:none;">
+    <div class="card" id="cardDernieresObs">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+        <h2 id="titreDetails" style="margin: 0; flex: 1;">Détails Station</h2>
+        <div id="actionButtonsStation" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;"></div>
+      </div>
+      <div id="contenuObs"></div>
+    </div>
+
+    <div class="card" id="cardHistorique">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+        <h2 id="titreHistorique" style="margin: 0; flex: 1;">Historique — dernière heure</h2>
+        <div>
+          <button id="btnHist1h" class="btn-action btn-hist" style="display:none;" onclick="chargerHistorique1h()">Dernière heure (pas 6 min)</button>
+          <button id="btnHist24h" class="btn-action btn-hist" onclick="chargerHistorique24h()">Sur 24h (pas 1h)</button>
+        </div>
+      </div>
+      <div id="zoneExtremesJournee" style="margin-bottom: 15px;"></div>
+      <div id="contenuHistorique"></div>
+    </div>
+  </div>
+
+  <div id="blocBtnContacts" style="text-align: center; margin: 20px 0 10px 0;">
+    <button class="btn-toggle-app" style="background: #0f766e; padding: 12px 20px; font-size: 14px;" onclick="ouvrirModaleContacts()">
+      📞 Contacts Aéro, Systèmes &amp; Capteurs (Démo)
+    </button>
+  </div>
+
+  <!-- ZONE VEILLE (24h) -->
+  <div id="zoneVeille" class="card" style="display:none;">
+    <div style="margin-bottom: 12px;">
+      <h2 style="margin:0;">📊 Bilan Veille (24h glissantes — Démo)</h2>
+      <div id="veilleMetaInfo" style="font-size: 12px; color: #334155; font-weight: 600; margin-top: 4px;"></div>
+    </div>
+
+    <div class="reseau-resume">
+      <div class="reseau-compteur"><span class="n" id="v-cnt-total">0</span><span class="l">STATIONS</span></div>
+      <div class="reseau-compteur c-ok"><span class="n" id="v-cnt-ok">0</span><span class="l">OK (24/24)</span></div>
+      <div class="reseau-compteur c-warn"><span class="n" id="v-cnt-orange">0</span><span class="l">ALERTES</span></div>
+      <div class="reseau-compteur c-fault"><span class="n" id="v-cnt-rouge">0</span><span class="l">DÉFAUTS</span></div>
+    </div>
+
+    <div style="display:flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+      <button class="btn-toggle-map" id="btnVeilleTout" onclick="toggleVeilleToutesStations()">Afficher aussi les OK</button>
+    </div>
+
+    <div style="display:flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+      <span style="font-size: 13px; font-weight: 700; color: #1e293b;">Carte 24h :</span>
+      <button class="btn-toggle-map active" id="btnVMapAnomalies" onclick="changerModeCarteVeille('anomalies')">⚠️ Anomalies</button>
+      <button class="btn-toggle-map" id="btnVMapTn" onclick="changerModeCarteVeille('tn')">🥶 Tn (Min)</button>
+      <button class="btn-toggle-map" id="btnVMapTx" onclick="changerModeCarteVeille('tx')">🥵 Tx (Max)</button>
+      <button class="btn-toggle-map" id="btnVMapPluie" onclick="changerModeCarteVeille('pluie')">🌧️ Cumul Pluie</button>
+      <button class="btn-toggle-map" id="btnVMapVent" onclick="changerModeCarteVeille('vent')">💨 Rafale Max</button>
+    </div>
+
+    <div id="mapVeille" style="height: 450px; width: 100%; border-radius: 12px; border: 2px solid rgba(255,255,255,0.5); margin-bottom: 15px; z-index: 1;"></div>
+    <div id="contenuVeille" class="table-responsive"></div>
+
+    <details style="margin-top: 20px; background: rgba(255,255,255,0.38); border: 1px solid rgba(255,255,255,0.5); border-radius: 10px; padding: 12px;">
+      <summary style="cursor: pointer; font-weight: 800; color: #004494; font-size: 14px; user-select: none;">
+        ℹ️ Annexe : Paramètres et seuils de détection surveillés
+      </summary>
+      <div class="table-responsive" style="margin-top: 12px; margin-bottom: 0;">
+        <table style="font-size: 12px;">
+          <thead>
+            <tr><th>Capteur</th><th>Anomalie</th><th>Seuil Orange</th><th>Seuil Rouge</th><th>Condition / Remarque</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Global</strong></td><td>Complétude</td><td>19 à 23h / 24h</td><td>≤ 18h / 24h</td><td>Heures reçues sur 24h glissantes</td></tr>
+            <tr><td><strong>Température</strong></td><td>Écart Tn / Tx</td><td>± 6,0 °C</td><td>± 10,0 °C</td><td>Médiane 5 voisines corrigée altitude (0,65 °C / 100 m)</td></tr>
+            <tr><td><strong>Pluviomètre</strong></td><td>Bouché / Sous-est.</td><td>&lt; 50 % ou gel/neige</td><td>0 mm vs ≥ 3 mm</td><td>Médiane des 5 voisines dans un rayon de 80 km</td></tr>
+            <tr><td><strong>Vent / Capteurs</strong></td><td>Manque horaire</td><td>1 à 5h (avec heure locale)</td><td>≥ 6h manquantes</td><td>Détection sur tous les capteurs équipés</td></tr>
+            <tr><td><strong>Pression / Hygro</strong></td><td>Dérive / Figé</td><td>± 3 hPa / ± 20 %</td><td>± 5 hPa / Saturé</td><td>Comparaison voisines équipées</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <!-- ZONE TERRAIN (BAC À SABLE LOCAL) -->
+  <div id="zoneTerrain" style="display:none;">
+    <div class="card">
+      <h2>📍 Station d'intervention (Bac à sable local)</h2>
+      <div id="gpsStatus" style="font-weight:bold; color:#10b981; margin-bottom: 15px;">📍 GPS simulé : proximité DIJON-LONGVIC (0.4 km)</div>
+      <div class="form-group">
+        <label>Sélection de la station :</label>
+        <select id="selectStationTerrain" onchange="changerStationTerrain()"></select>
+      </div>
+    </div>
+
+    <div id="menuActionsTerrain">
+      <button class="btn-terrain btn-terrain-purple" onclick="ouvrirFormulaire('observation')">📝 Ajouter Observation</button>
+      <button class="btn-terrain btn-terrain-dark" onclick="chargerHistoriqueMaintenance()">📂 Consulter Historique</button>
+      <button class="btn-terrain" onclick="ouvrirFormulaire('photo')">📸 Photo &amp; Constat</button>
+      <button class="btn-terrain btn-terrain-blue" onclick="ouvrirFormulaire('etalonnage')">📊 Étalonnage Pluvio</button>
+      <button class="btn-terrain btn-terrain-orange" onclick="ouvrirFormulaire('materiel')">🔧 Remplacement Matériel</button>
+    </div>
+
+    <div class="card" id="formObservation" style="display:none;">
+      <h2>📝 Observation / Consigne</h2>
+      <div class="form-group">
+        <label>Texte de l'observation :</label>
+        <textarea id="obsTexte" rows="4" placeholder="Ex : Débroussaillage à prévoir, augets vérifiés..."></textarea>
+      </div>
+      <button class="btn-primary" style="background:#8b5cf6;" onclick="enregistrerObservation()">Enregistrer (en local)</button>
+      <button class="btn-primary" style="background:#64748b; margin-top:10px;" onclick="fermerFormulaires()">Annuler</button>
+    </div>
+
+    <div class="card" id="consultMaintenance" style="display:none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h2 style="margin: 0;">📂 Historique des interventions (Démo)</h2>
+        <button class="btn-primary" style="padding: 6px 12px; font-size: 12px; width: auto; background: #ef4444;" onclick="fermerFormulaires()">Fermer</button>
+      </div>
+      <div id="contenuConsultMaintenance" style="max-height: 450px; overflow-y: auto;"></div>
+    </div>
+
+    <div class="card" id="formPhoto" style="display:none;">
+      <h2>📸 Envoi de Photo (Simulé)</h2>
+      <div class="form-group">
+        <label for="photoTag">Description / Titre de la photo :</label>
+        <input type="text" id="photoTag" placeholder="Ex : Vue générale, augets nettoyés, câble dégradé...">
+      </div>
+      <div class="form-group">
+        <label>Photo (optionnelle en démo — une image test est générée sinon) :</label>
+        <input type="file" accept="image/*" id="photoInput">
+      </div>
+      <button class="btn-primary" style="background:#10b981;" onclick="envoyerPhoto()">Enregistrer (en local)</button>
+      <button class="btn-primary" style="background:#64748b; margin-top:10px;" onclick="fermerFormulaires()">Annuler</button>
+    </div>
+
+    <div class="card" id="formMateriel" style="display:none;">
+      <h2>🔧 Remplacement Matériel</h2>
+      <div class="form-group"><label>Type :</label><select id="matType"><option value="Pluviomètre">Pluviomètre</option><option value="Baromètre">Baromètre</option><option value="Anémomètre">Anémomètre</option><option value="Sonde T/U">Sonde T/U</option></select></div>
+      <div class="form-group"><label>S/N NOUVEAU :</label><input type="text" id="matNouveauSn" placeholder="Ex : SN-2026-0412"></div>
+      <button class="btn-primary" style="background:#f59e0b;" onclick="enregistrerMateriel()">Valider (en local)</button>
+      <button class="btn-primary" style="background:#64748b; margin-top:10px;" onclick="fermerFormulaires()">Annuler</button>
+    </div>
+
+    <div class="card" id="formEtalonnage" style="display:none;">
+      <h2>📊 Étalonnage Pluviomètre</h2>
+      <div class="form-group"><label>Type :</label><select id="pluvioType" onchange="adapterFormulairePluvio()"><option value="Augets">Augets</option><option value="Lambrecht">Lambrecht</option></select></div>
+      <div id="blocAugets">
+        <div class="form-group"><label>Étalon :</label><select id="etalonAugets" onchange="calculerErreurAugets()"><option value="8">8 g</option><option value="20" selected>20 g</option></select></div>
+        <div class="form-group"><label>Mesure Gauche (g) :</label><input type="number" step="0.01" id="mesureGauche" placeholder="20.1" oninput="calculerErreurAugets()"></div>
+        <div class="form-group"><label>Mesure Droit (g) :</label><input type="number" step="0.01" id="mesureDroit" placeholder="19.9" oninput="calculerErreurAugets()"></div>
+        <div class="form-group"><label>Erreur :</label><input type="text" id="erreurAugets" readonly></div>
+      </div>
+      <div id="blocLambrecht" style="display:none;">
+        <div class="form-group"><label>Étalon (g) :</label><input type="number" id="etalonLambrecht" value="3.49" step="any" oninput="calculerEcartLambrecht()"></div>
+        <div class="form-group"><label>Mesuré (g) :</label><input type="number" id="mesurePoids" step="any" placeholder="3.52" oninput="calculerEcartLambrecht()"></div>
+        <div class="form-group"><label>Écart :</label><input type="text" id="ecartLambrecht" readonly></div>
+      </div>
+      <div class="form-group"><label>Résultat :</label><select id="resultatEtalonnage" style="font-weight:bold;"><option value="true">✅ CONFORME</option><option value="false">❌ HORS TOLÉRANCE</option></select></div>
+      <button class="btn-primary" style="background:#3b82f6;" onclick="enregistrerEtalonnage()">Enregistrer (en local)</button>
+      <button class="btn-primary" style="background:#64748b; margin-top:10px;" onclick="fermerFormulaires()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE CONTACTS (NUMÉROS FACTICES) -->
+<div id="modaleContacts" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:9999; justify-content:center; align-items:center; padding:12px;">
+  <div style="background:#f8fafc; color:#0f172a; border-radius:14px; max-width:650px; width:100%; max-height:85vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.4);">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:#0f172a; color:#fff;">
+      <strong style="font-size:16px;">📞 Contacts Dépannage (Numéros factices — Démo)</strong>
+      <button onclick="fermerModaleContacts()" style="width:auto; background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
+    </div>
+    <div style="display:flex; gap:6px; padding:10px 14px; background:#e2e8f0; border-bottom:1px solid #cbd5e1;">
+      <button class="btn-toggle-map active" id="tabContactAero" onclick="afficherOngletContact('aero')">✈️ Aéro / CRA</button>
+      <button class="btn-toggle-map" id="tabContactSys" onclick="afficherOngletContact('systemes')">🖥️ Systèmes</button>
+      <button class="btn-toggle-map" id="tabContactCap" onclick="afficherOngletContact('capteurs')">📡 Capteurs</button>
+    </div>
+    <div id="listeContactsBody" style="padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // JEU DE DONNÉES STATIQUE (ISSU DE VEILLE.JSON — 0 APPEL API EXTERNE)
+  // Format compact : [id, nom, lat, lon, tn, tx, raf_max, pluie, u_med, pmer_med, icao]
+  // =========================================================================
+  const DEMO_STATIONS_RAW = [
+    // --- MIR 21 (DIJON) : 86 STATIONS RÉELLES ---
+    ["21056001","BEIRE-LE-CHATEL",47.4138,5.2083,4.6,7.3,null,3.6,null,null,null],
+    ["21065001","BESSEY-EN-CHAUME",47.0860,4.7432,2.4,4.8,23.8,8.0,100,null,null],
+    ["21116002","BURE-LES-TEMPLIERS",47.7195,4.9482,3.1,5.8,null,2.4,null,null,null],
+    ["21131001","CHARREY-SUR-SAONE",47.0432,5.1907,5.2,8.1,22.3,2.4,93,null,null],
+    ["21154001","CHATILLON-SUR-SEINE",47.8493,4.5813,4.8,7.4,20.2,7.5,95,null,null],
+    ["21231001","DIJON-CHARTREUSE",47.3192,5.0143,4.2,7.3,null,3.6,null,null,null],
+    ["21310001","GROSBOIS-EN-MONTAGNE",47.3193,4.5963,4.6,6.5,null,8.6,null,null,null],
+    ["21326001","JOURS-LES-BAIGNEUX",47.6360,4.5963,4.2,6.2,null,3.2,null,null,null],
+    ["21386001","MARIGNY-LE-CAHOUET",47.4475,4.4335,4.9,6.8,null,11.1,null,null,null],
+    ["21395001","MARCILLY-OGNY",47.3887,4.5863,3.6,5.2,null,7.4,null,null,null],
+    ["21425001","MONTBARD",47.6285,4.3305,4.8,7.7,null,6.8,null,null,null],
+    ["21454001","NICEY",47.8603,4.3153,5.2,7.7,null,6.6,null,null,null],
+    ["21473001","DIJON-LONGVIC",47.2678,5.0883,4.6,7.4,17.3,3.5,95,1005.5,"LFSD"],
+    ["21501003","POUILLY-EN-AUXOIS",47.2513,4.5610,4.0,6.4,null,7.7,null,null,null],
+    ["21503001","POYANS-FONTAINE",47.5427,5.4177,4.2,7.8,null,3.6,null,null,null],
+    ["21519001","RECEY-SUR-OURCE",47.7822,4.8642,4.4,7.0,null,5.8,null,null,null],
+    ["21527001","LA ROCHEPOT",46.9525,4.6740,2.9,6.6,null,8.2,null,null,null],
+    ["21561003","ST-MARTIN-DU-MONT",47.4005,4.7812,2.8,4.8,24.8,5.8,97,null,null],
+    ["21564001","ST-NICOLAS-LES-CITEAUX",47.1222,5.0722,4.9,7.8,null,4.2,null,null,null],
+    ["21567001","ARNAY-LE-DUC",47.1248,4.4987,4.2,6.5,null,6.6,null,null,null],
+    ["21584001","SAULIEU",47.2642,4.2150,3.0,4.8,28.1,9.3,99,null,null],
+    ["21603001","SEMUR-EN-AUXOIS",47.4820,4.3400,4.4,7.1,null,10.1,null,null,null],
+    ["21633002","THOISY-LA-BERCHERE",47.3192,4.4395,3.3,6.3,null,8.2,null,null,null],
+    ["21638002","TIL-CHATEL",47.5448,5.2075,4.4,6.8,null,3.2,null,null,null],
+    ["52023002","AUBERIVE",47.7830,5.0535,2.5,7.1,null,3.2,null,null,null],
+    ["52074002","BREUVANNES",48.0943,5.6022,3.0,7.3,null,2.0,null,null,null],
+    ["52145001","COUBLANC",47.6920,5.4602,4.5,8.1,null,3.8,null,null,null],
+    ["52197003","FAYL-BILLOT",47.7843,5.6153,3.5,7.2,null,2.2,null,null,null],
+    ["52248002","IS-EN-BASSIGNY",48.0222,5.4553,3.6,6.4,19.8,4.6,96,null,null],
+    ["52269001","LANGRES",47.8437,5.3375,3.1,6.1,23.4,2.9,100,1004.6,"LFSH"],
+    ["52332001","VAL-DE-MEUSE",48.0215,5.5868,3.8,7.0,null,5.0,null,null,null],
+    ["52348003","NEUILLY-L'EVEQUE",47.9180,5.4358,2.5,6.9,null,2.4,null,null,null],
+    ["52447001","ST-CIERGUES",47.8823,5.2615,3.0,7.0,null,3.8,null,null,null],
+    ["52450002","ST-LOUP-SUR-AUJON",47.8950,5.0922,3.2,7.5,null,1.4,null,null,null],
+    ["52529001","VILLEGUSIEN",47.7385,5.3138,3.9,7.7,null,5.0,null,null,null],
+    ["58019001","AVREE",46.8207,3.9050,4.8,7.2,30.6,19.8,95,null,null],
+    ["58023001","BAZOCHES",47.3597,3.7903,4.5,6.3,null,14.3,null,null,null],
+    ["58061001","LA CHARITE-SUR-LOIRE",47.2338,3.1682,5.3,8.0,null,15.3,null,null,null],
+    ["58062001","CHATEAU-CHINON",47.0703,3.9343,2.9,4.5,17.6,19.9,100,null,null],
+    ["58079004","CLAMECY",47.4410,3.5090,5.4,8.0,26.6,6.8,93,null,null],
+    ["58106005","DUN-LES-PLACES",47.3128,4.0468,3.0,4.4,null,17.5,null,null,null],
+    ["58132001","GUIPY",47.2128,3.5703,4.9,7.5,null,14.0,null,null,null],
+    ["58145002","LORMES",47.2672,3.8583,3.7,5.1,null,31.5,null,null,null],
+    ["58149001","LUZY",46.8070,3.9625,4.7,7.1,null,16.1,null,null,null],
+    ["58177001","MONTREUILLON",47.1613,3.8557,5.5,7.1,null,19.2,null,null,null],
+    ["58199001","ONLAY",46.9813,3.9108,4.6,6.1,null,22.7,null,null,null],
+    ["58218006","PREMERY",47.1703,3.3695,5.1,7.6,27.7,16.9,95,null,null],
+    ["58304005","VARZY",47.3683,3.3860,5.3,8.5,null,11.0,null,null,null],
+    ["71014004","AUTUN",46.9720,4.2632,4.3,6.7,19.4,7.4,92,null,null],
+    ["71022003","BAUDEMONT",46.2857,4.2818,4.0,6.7,null,11.5,null,null,null],
+    ["71056003","BRANGES",46.6458,5.2067,4.5,7.9,null,5.7,null,null,null],
+    ["71081001","CHALON-CHAMPFORGEUIL",46.8270,4.8257,4.1,8.7,20.9,5.9,94,1005.5,"LFLH"],
+    ["71105001","MACON-CHARNAY",46.2945,4.7943,4.8,8.1,25.6,12.1,96,1006.2,"LFLM"],
+    ["71106001","CHAROLLES",46.4290,4.2695,3.9,6.9,null,15.1,null,null,null],
+    ["71190001","EPINAC",46.9977,4.4963,4.1,7.2,null,6.8,null,null,null],
+    ["71230002","GUEUGNON",46.5982,4.0208,4.7,7.2,null,13.9,null,null,null],
+    ["71240001","JALOGNY",46.4022,4.6510,2.5,7.5,null,12.5,null,null,null],
+    ["71267001","LUGNY",46.4773,4.8233,5.1,7.7,null,13.9,null,null,null],
+    ["71289001","MATOUR",46.3040,4.4803,2.1,6.4,null,15.9,null,null,null],
+    ["71320001","MONT-ST-VINCENT",46.6277,4.4770,2.7,4.4,38.9,11.1,100,null,null],
+    ["71340002","PALINGES",46.5547,4.2280,4.4,7.4,null,11.9,null,null,null],
+    ["71464001","ST-MAURICE-LES-COUCHES",46.8818,4.5948,3.4,7.6,null,7.7,null,null,null],
+    ["71482001","ST-SYMPHORIEN",46.8522,4.3362,4.5,7.4,null,11.3,null,null,null],
+    ["71491001","ST-YAN",46.4083,4.0165,4.6,8.4,33.5,10.4,92,1005.8,"LFLN"],
+    ["71523001","SIMARD",46.7142,5.1812,4.6,7.7,null,4.0,null,null,null],
+    ["71541001","TORPES",46.8377,5.3373,4.4,7.9,null,2.6,null,null,null],
+    ["71558001","VARENNES-ST-SAUVEUR",46.5293,5.2553,4.4,7.3,22.3,6.8,94,null,null],
+    ["71589001","VITRY-SUR-LOIRE",46.6917,3.7217,5.0,7.5,null,12.3,null,null,null],
+    ["89003001","AILLANT-SUR-THOLON",47.8740,3.3537,6.1,8.8,null,8.2,null,null,null],
+    ["89014001","ARCES-DILO",48.0782,3.5832,4.9,6.9,null,9.8,null,null,null],
+    ["89068001","CHABLIS",47.8220,3.7912,5.8,8.1,null,10.6,null,null,null],
+    ["89086001","CHARNY",47.8827,3.0803,5.8,7.4,null,10.7,null,null,null],
+    ["89131001","CRUZY-LE-CHATEL",47.8520,4.2245,4.8,6.8,null,7.4,null,null,null],
+    ["89133001","CUDOT",47.9838,3.1775,5.8,7.8,null,8.9,null,null,null],
+    ["89173001","FONTENOY",47.6910,3.2593,4.6,6.8,null,12.5,null,null,null],
+    ["89192001","GRANDCHAMP",47.7815,3.1895,5.9,8.1,null,11.1,null,null,null],
+    ["89206001","JOIGNY",47.9828,3.3708,6.2,8.8,null,10.2,null,null,null],
+    ["89260001","MOLESMES",47.6103,3.4638,4.2,6.5,null,12.7,null,null,null],
+    ["89273001","MOUTIERS-EN-PUISAYE",47.6258,3.1338,5.2,7.3,null,8.6,null,null,null],
+    ["89279002","NOYERS",47.6828,3.9490,6.4,8.3,null,7.7,null,null,null],
+    ["89295001","AUXERRE-PERRIGNY",47.8247,3.5497,5.8,8.1,26.6,11.4,95,1004.2,"LFLA"],
+    ["89333001","ST-LEGER-VAUBAN",47.4883,4.0587,4.9,7.1,25.6,10.0,95,null,null],
+    ["89349005","QUARRE-LES-TOMBES",47.3612,4.0800,3.7,4.8,null,14.9,null,null,null],
+    ["89365001","ST-PRIVE",47.6580,2.9853,5.7,8.1,23.0,13.0,95,null,null],
+    ["89380001","SAVIGNY-SUR-CLAIRIS",48.0865,3.1040,5.8,7.8,22.3,7.0,96,null,null],
+    ["89418007","TONNERRE",47.8682,3.9950,5.2,7.7,22.3,10.1,96,null,null],
+
+    // --- MIR BESANÇON (ÉCHANTILLON RÉEL) ---
+    ["25056001","BESANCON",47.2490,5.9888,2.7,6.4,13.3,3.2,94,1005.9,"LFSA"],
+    ["25462001","PONTARLIER",46.9270,6.3200,0.0,3.9,17.6,0.9,92,null,null],
+    ["25356003","MAICHE",47.2430,6.7910,-1.8,4.6,13.0,1.1,96,null,null],
+    ["25494001","MOUTHE-ROCHEJEAN",46.7290,6.3228,-1.6,0.7,17.3,0.9,95,null,null],
+    ["39013004","ARBOIS",46.8960,5.7402,5.8,6.6,null,0.0,null,null,null],
+    ["39526003","DOLE-TAVAUX",47.0438,5.4273,3.5,7.9,26.3,3.7,95,1005.6,"LFGJ"],
+    ["39362001","LONS-LE-SAUNIER",46.6928,5.5177,4.0,7.2,31.7,4.9,89,null,null],
+    ["39097003","CHAMPAGNOLE",46.7568,5.8860,-0.5,5.6,9.7,4.1,100,null,null],
+    ["70473001","LUXEUIL-ST-SAUVEUR",47.7870,6.3638,2.6,7.7,17.6,0.0,94,1006.2,"LFSX"],
+    ["70545001","VESOUL-VILLE",47.8360,5.9902,2.9,8.5,15.5,2.1,95,null,null],
+    ["70283006","BALLON-DE-SERVANCE",47.8308,6.7913,-1.5,0.1,28.4,6.6,100,null,null],
+    ["90035001","BELFORT-DORANS",47.5917,6.8370,1.8,6.0,15.1,0.0,98,1006.6,null],
+
+    // --- MIR TROYES (ÉCHANTILLON RÉEL) ---
+    ["10030001","TROYES-BARBEREY",48.3247,4.0200,5.9,8.6,25.9,4.2,94,1004.1,"LFQB"],
+    ["10057001","ROMILLY-SUR-SEINE",48.4398,3.5048,6.2,8.3,27.7,4.6,95,null,null],
+    ["10070001","CELLES-SUR-OURCE",48.0675,4.4113,4.9,7.3,24.5,5.0,96,null,null],
+    ["10228002","MATHAUX",48.3532,4.4723,5.9,8.3,22.7,6.2,95,null,null],
+    ["10401001","VENDEUVRE",48.2330,4.4630,5.6,7.9,null,5.0,null,null,null],
+    ["08105005","CHARLEVILLE-MEZIERES",49.7828,4.6432,5.4,7.8,17.3,3.3,94,1003.4,"LFQV"],
+    ["51449002","REIMS-PRUNAY",49.2098,4.1553,5.5,8.7,23.8,2.2,95,1003.3,"LFQA"],
+    ["51595002","VATRY",48.7772,4.1647,5.0,7.8,29.5,0.9,96,1004.0,"LFOK"],
+    ["52448001","ST-DIZIER",48.6313,4.9037,5.8,7.8,18.4,1.9,93,1004.1,"LFSI"],
+    ["89387002","SENS",48.1677,3.2887,6.4,8.8,27.7,6.2,92,null,null],
+
+    // --- MIR NANCY (ÉCHANTILLON RÉEL) ---
+    ["54526001","NANCY-ESSEY",48.6878,6.2215,3.6,8.0,13.0,2.7,95,1005.6,"LFSN"],
+    ["54405001","NANCY-OCHEY",48.5810,5.9598,4.0,6.6,16.6,0.0,94,1005.3,"LFSO"],
+    ["57251001","METZ-NANCY-LORRAINE",48.9793,6.2432,3.7,7.7,22.0,0.0,95,1005.5,"LFJL"],
+    ["57689001","THIONVILLE",49.3568,6.2620,4.8,7.6,23.4,1.2,94,null,null],
+    ["57644001","ST-AVOLD",49.1277,6.8310,2.3,6.4,20.2,0.8,100,null,null],
+    ["55129001","ERNEVILLE",48.9368,5.3583,4.2,6.2,19.8,2.0,96,null,null],
+    ["55248001","HOUDELAINCOURT",48.5630,5.5055,3.9,5.9,21.6,2.5,97,1004.9,null],
+    ["88136001","EPINAL",48.2108,6.4517,2.2,7.4,18.7,1.6,92,null,null],
+    ["88271001","MIRECOURT",48.1608,5.9612,3.0,6.2,22.0,1.5,98,null,"LFSG"],
+    ["88081004","BUSSANG",47.8922,6.8680,-0.1,4.7,14.4,4.6,97,null,null],
+
+    // --- MIR STRASBOURG (ÉCHANTILLON RÉEL) ---
+    ["67124001","STRASBOURG-ENTZHEIM",48.5495,7.6403,0.0,7.8,12.2,0.6,95,1006.8,"LFST"],
+    ["68297001","BALE-MULHOUSE",47.6143,7.5100,-0.2,7.5,12.2,0.7,94,1006.8,"LFSB"],
+    ["68205001","COLMAR-MEYENHEIM",47.9287,7.4077,-1.7,8.6,18.7,0.0,88,1007.0,"LFGA"],
+    ["68307001","SEWEN-LAC-ALFELD",47.8155,6.8738,6.0,13.6,null,5.8,null,null,null],
+    ["67027001","BELMONT-CHAMP-DU-FEU",48.4063,7.2672,-0.6,0.9,25.9,1.6,100,null,null],
+    ["67443001","SCHEIBENHARD",48.9642,8.1455,1.1,7.8,14.4,0.6,97,null,null],
+    ["68224006","MULHOUSE",47.7500,7.2888,-0.2,7.5,19.8,0.8,93,null,null],
+    ["57732001","VOLMUNSTER",49.1240,7.3818,3.0,6.3,19.4,0.4,95,null,null]
+  ];
+
+  const SECTEURS = {
+    dijon:      { nom: "MIR 21 (Dijon)", hasTerrain: true,  ids: DEMO_STATIONS_RAW.slice(0, 86).map(s => s[0]) },
+    besancon:   { nom: "MIR Besançon",   hasTerrain: false, ids: ["25056001","25462001","25356003","25494001","39013004","39526003","39362001","39097003","70473001","70545001","70283006","90035001"] },
+    troyes:     { nom: "MIR Troyes",     hasTerrain: false, ids: ["10030001","10057001","10070001","10228002","10401001","08105005","51449002","51595002","52448001","89387002"] },
+    nancy:      { nom: "MIR Nancy",      hasTerrain: false, ids: ["54526001","54405001","57251001","57689001","57644001","55129001","55248001","88136001","88271001","88081004"] },
+    strasbourg: { nom: "MIR Strasbourg", hasTerrain: false, ids: ["67124001","68297001","68205001","68307001","67027001","67443001","68224006","57732001","90035001"] }
+  };
+
+  // Scénarios de démonstration Direct (muettes & pannes capteurs)
+  const DEMO_SCENARIOS_DIRECT = {
+    "21584001": { mode: "offline", ageMin: 135 },
+    "58079004": { mode: "warn", lost: ["ff", "dd"] },
+    "21154001": { mode: "warn", lost: ["u"] },
+    "39013004": { mode: "offline", ageMin: 210 },
+    "10401001": { mode: "warn", lost: ["u"] },
+    "57732001": { mode: "warn", lost: ["ff"] },
+    "68307001": { mode: "warn", lost: ["t"] }
+  };
+
+  // Anomalies Veille (24h) : réelles issues de veille.json + 2 cas d'école sur Dijon
+  const DEMO_VEILLE_ANOMALIES = {
+    "58079004": {
+      comp: 22, manques: ["08h"],
+      anoms: [
+        { type: "completude", niveau: "orange", msg: "Complétude 22/23h (08h)" },
+        { type: "pluie",      niveau: "orange", msg: "Pluvio sous-estime ? : 6.8 mm vs 14.0 mm (49%)" },
+        { type: "vent",       niveau: "orange", msg: "Manque Vent (09h)" }
+      ]
+    },
+    "21584001": {
+      comp: 14, manques: ["02h","03h","04h","05h","06h","07h","08h","09h","10h"],
+      anoms: [{ type: "completude", niveau: "rouge", msg: "Complétude 14/23h" }]
+    },
+    "21065001": {
+      comp: 23, manques: [],
+      anoms: [{ type: "pluie", niveau: "rouge", msg: "Pluvio 0 mm vs 7.4 mm (voisines)" }]
+    },
+    "25056001": {
+      comp: 22, manques: ["16h"],
+      anoms: [
+        { type: "completude",  niveau: "orange", msg: "Complétude 22/23h (16h)" },
+        { type: "vent",        niveau: "orange", msg: "Manque Vent (17h, 10h)" },
+        { type: "rayonnement", niveau: "rouge",  msg: "Manque Rayonnement (5/22h)" }
+      ]
+    },
+    "39013004": {
+      comp: 4, manques: ["16h","17h","18h","19h","20h","21h","22h"],
+      anoms: [
+        { type: "completude", niveau: "rouge", msg: "Complétude 4/23h" },
+        { type: "pluie",      niveau: "rouge", msg: "Pluvio 0 mm vs 3.8 mm (voisines)" }
+      ]
+    },
+    "10030001": {
+      comp: 23, manques: [],
+      anoms: [
+        { type: "rayonnement", niveau: "orange", msg: "Manque Rayonnement (09h)" },
+        { type: "insolation",  niveau: "orange", msg: "Manque Insolation (09h)" }
+      ]
+    },
+    "10057001": {
+      comp: 23, manques: [],
+      anoms: [{ type: "pluie", niveau: "orange", msg: "Pluvio sous-estime ? : 4.6 mm vs 10.3 mm (45%)" }]
+    },
+    "10401001": {
+      comp: 22, manques: ["14h"],
+      anoms: [{ type: "completude", niveau: "orange", msg: "Complétude 22/23h (14h)" }]
+    },
+    "51449002": {
+      comp: 23, manques: [],
+      anoms: [{ type: "neige", niveau: "orange", msg: "Manque Neige (10h, 11h, 14h)" }]
+    },
+    "57732001": {
+      comp: 23, manques: [],
+      anoms: [
+        { type: "rayonnement", niveau: "rouge", msg: "Manque Rayonnement (6/23h)" },
+        { type: "insolation",  niveau: "rouge", msg: "Manque Insolation (6/23h)" }
+      ]
+    },
+    "68307001": {
+      comp: 23, manques: [],
+      anoms: [
+        { type: "tn",   niveau: "orange", msg: "Tn +6.1 °C vs voisines (méd. corr. -0.1 °C)" },
+        { type: "tx",   niveau: "orange", msg: "Tx +8.9 °C vs voisines (méd. corr. 4.7 °C)" },
+        { type: "temp", niveau: "orange", msg: "Manque Température (11h, 12h, 13h, 14h)" }
+      ]
+    }
+  };
+
+  const STATIONS_BY_ID = {};
+  DEMO_STATIONS_RAW.forEach(s => {
+    STATIONS_BY_ID[s[0]] = {
+      id: s[0], nom: s[1], lat: s[2], lon: s[3],
+      tn: s[4], tx: s[5], raf_max: s[6], pluie: s[7],
+      u_med: s[8], pmer_med: s[9], icao: s[10], dept: s[0].slice(0, 2)
+    };
+  });
+
+  // =========================================================================
+  // PARAMÈTRES & UTILITAIRES
+  // =========================================================================
+  const PARAM_INFO_DETAIL = {
+    metar_decode: { label: "METAR Décodé",       unit: "",      group: "Aéronautique & Ciel" },
+    metar_brut:   { label: "METAR Brut",         unit: "",      group: "Aéronautique & Ciel" },
+    vv:           { label: "Visibilité",         unit: "m",     group: "Aéronautique & Ciel" },
+    n:            { label: "Nébulosité",         unit: "octas", group: "Aéronautique & Ciel" },
+    hbas:         { label: "Plafond",            unit: "m",     group: "Aéronautique & Ciel" },
+    nuages_metar: { label: "Nuages",             unit: "",      group: "Aéronautique & Ciel" },
+    ww:           { label: "Temps présent",      unit: "",      group: "Aéronautique & Ciel" },
+    t:            { label: "Température",        unit: "°C",    transform: kelvinToCelsius, group: "Température" },
+    td:           { label: "Point de rosée",     unit: "°C",    transform: kelvinToCelsius, group: "Température" },
+    u:            { label: "Humidité",           unit: "%",     group: "Humidité & précipitations" },
+    rr_per:       { label: "Pluie (6 min)",      unit: "mm",    group: "Humidité & précipitations" },
+    rr1:          { label: "Pluie (1h)",         unit: "mm",    group: "Humidité & précipitations" },
+    dd:           { label: "Dir. Vent",          unit: "°",     group: "Vent" },
+    ff:           { label: "Vent moyen",         unit: "km/h",  transform: msToKmh, group: "Vent" },
+    raf10:        { label: "Rafale max (10 min)",unit: "km/h",  transform: msToKmh, group: "Vent" },
+    pres:         { label: "Pression stat.",     unit: "hPa",   transform: paToHpa, group: "Autres paramètres" },
+    pmer:         { label: "Pression mer",       unit: "hPa",   transform: paToHpa, group: "Autres paramètres" }
+  };
+
+  const PARAMS_RESEAU = [
+    { key: "t",      label: "Temp.",     format: v => kelvinToCelsius(v) + "°C" },
+    { key: "td",     label: "Rosée",     format: v => kelvinToCelsius(v) + "°C" },
+    { key: "u",      label: "Humidité",  format: v => v + "%" },
+    { key: "dd",     label: "Dir. Vent", format: v => v + "°" },
+    { key: "ff",     label: "Vent",      format: v => msToKmh(v) + " km/h" },
+    { key: "raf10",  label: "Rafales",   format: v => msToKmh(v) + " km/h" },
+    { key: "rr_per", label: "Pluie",     format: v => v + " mm" },
+    { key: "pres",   label: "Pression",  format: v => paToHpa(v) + " hPa" }
+  ];
+
+  function kelvinToCelsius(v) { return (v - 273.15).toFixed(1); }
+  function paToHpa(v) { return (v / 100).toFixed(1); }
+  function msToKmh(v) { return (v * 3.6).toFixed(1); }
+  function estValeurManquante(v) { return v === null || v === undefined || v === "" || Number.isNaN(v); }
+  function hashNum(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 10000;
+    return (h % 100) / 100;
+  }
+  function formatHeure(iso) {
+    return new Date(iso).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) + " (heure locale)";
+  }
+
+  // Générateur déterministe d'observation simulée
+  function genererObsSimulee(st, offsetMin = 0, jitter = 0) {
+    const sc = DEMO_SCENARIOS_DIRECT[st.id];
+    const seed = hashNum(st.id) + jitter;
+    const now = new Date();
+    now.setUTCMinutes(now.getUTCMinutes() - (now.getUTCMinutes() % 6), 0, 0);
+    const age = (sc && sc.mode === "offline" && offsetMin === 0) ? sc.ageMin : offsetMin;
+    const dt = new Date(now.getTime() - age * 60000);
+
+    const tBase = st.tn != null && st.tx != null ? (st.tn + (st.tx - st.tn) * (0.45 + 0.35 * Math.sin((dt.getHours() - 6) * Math.PI / 12))) : 6.2;
+    const tC = +(tBase + (Math.sin(seed * 12 + offsetMin * 0.05) * 0.4)).toFixed(1);
+    const uVal = st.u_med != null ? Math.min(100, Math.max(45, Math.round(st.u_med + Math.cos(seed * 9 + offsetMin * 0.03) * 4))) : Math.round(82 + seed * 14);
+    const tdC = +(tC - ((100 - uVal) / 5)).toFixed(1);
+    const rafKmh = st.raf_max != null ? Math.max(6, +(st.raf_max * (0.65 + 0.25 * Math.abs(Math.sin(seed * 7 + offsetMin)))).toFixed(1)) : null;
+    const ffKmh = rafKmh != null ? +(rafKmh * 0.62).toFixed(1) : null;
+    const ddDeg = rafKmh != null ? Math.round((210 + seed * 60 + offsetMin) % 360) : null;
+    const rr6 = (st.pluie >= 8 && (hashNum(st.id + offsetMin) > 0.45)) ? +(0.2 * (1 + Math.floor(seed * 4))).toFixed(1) : 0;
+    const rr1h = +(rr6 * 3.5).toFixed(1);
+    const pmerHpa = st.pmer_med != null ? +(st.pmer_med + Math.sin(offsetMin * 0.01) * 0.6).toFixed(1) : null;
+
+    const obs = {
+      id_station: st.id,
+      validity_time: dt.toISOString(),
+      t: +(tC + 273.15).toFixed(2),
+      td: +(tdC + 273.15).toFixed(2),
+      u: uVal,
+      rr_per: rr6,
+      rr1: rr1h
+    };
+    if (rafKmh != null) {
+      obs.ff = +(ffKmh / 3.6).toFixed(2);
+      obs.raf10 = +(rafKmh / 3.6).toFixed(2);
+      obs.dd = ddDeg;
+    }
+    if (pmerHpa != null) {
+      obs.pmer = Math.round(pmerHpa * 100);
+      obs.pres = Math.round((pmerHpa - 26) * 100);
+    }
+
+    // Données aéro / visibilité sur stations équipées
+    if (st.icao) {
+      const vv = st.id === "52269001" ? 650 : (st.id === "21473001" ? 4200 : (st.id === "71105001" ? 8500 : 10000));
+      const cat = vv < 1000 ? "LIFR" : (vv < 5000 ? "IFR" : "VFR");
+      const nuages = vv < 1000 ? "OVC 200 ft" : (vv < 5000 ? "SCT 900 ft, BKN 1600 ft" : "FEW 2800 ft");
+      const hbas = vv < 1000 ? 60 : (vv < 5000 ? 480 : null);
+      const ww = vv < 1000 ? "FG (Brouillard)" : (vv < 5000 ? "BR (Brume)" : (rr6 > 0 ? "-RA (Pluie faible)" : null));
+      obs.vv = vv;
+      obs.n = vv < 1000 ? 8 : (vv < 5000 ? 6 : 2);
+      if (hbas != null) obs.hbas = hbas;
+      if (ww) obs.ww = ww;
+      obs.nuages_metar = nuages;
+      const spdKmh = ffKmh ? Math.round(ffKmh) : 10;
+      const dir = ddDeg != null ? ddDeg : 230;
+      obs.metar_decode = `[${cat}] Vent: ${dir}° à ${spdKmh}km/h | Vis: ${vv >= 10000 ? '>10km' : vv + 'm'} | Nuages: ${nuages}` + (ww ? ` | Temps: ${ww}` : '');
+      const ddTxt = String(dt.getUTCDate()).padStart(2, '0');
+      const hhTxt = String(dt.getUTCHours()).padStart(2, '0');
+      const mmTxt = String(dt.getUTCMinutes()).padStart(2, '0');
+      obs.metar_brut = `METAR ${st.icao} ${ddTxt}${hhTxt}${mmTxt}Z AUTO ${String(dir).padStart(3,'0')}${String(Math.round(spdKmh/1.852)).padStart(2,'0')}KT ${String(Math.min(vv,9999)).padStart(4,'0')} ${vv<1000?'FG OVC002':(vv<5000?'BR BKN016':'FEW028')} ${String(Math.round(tC)).padStart(2,'0')}/${String(Math.round(tdC)).padStart(2,'0')} Q${Math.round(pmerHpa||1006)}`;
+    }
+
+    // Injection des pannes capteurs simulées
+    if (sc && sc.mode === "warn" && offsetMin === 0) {
+      sc.lost.forEach(k => { delete obs[k]; });
+      obs._capteursPerdus = sc.lost;
+    } else {
+      obs._capteursPerdus = [];
+    }
+    return obs;
+  }
+
+  // =========================================================================
+  // COULEURS & ICÔNES LEAFLET
+  // =========================================================================
+  function createStationIcon(statut, lettre, overrideBgColor = null) {
+    let bg = '#64748b', bd = '#41464b';
+    if (statut === 'ok') { bg = '#10b981'; bd = '#059669'; }
+    else if (statut === 'warn') { bg = '#f59e0b'; bd = '#d97706'; }
+    else if (statut === 'fault') { bg = '#ef4444'; bd = '#b91c1c'; }
+    if (overrideBgColor) { bg = overrideBgColor; bd = '#1e293b'; }
+    return L.divIcon({
+      html: `<div style="background-color:${bg}; border:2px solid ${bd}; color:white; border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; box-shadow:0 3px 6px rgba(0,0,0,0.4);">${lettre}</div>`,
+      className: '', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -13]
+    });
+  }
+
+  function getTempColor(t) {
+    if (t <= 0) return '#1e3a8a'; if (t <= 5) return '#3b82f6'; if (t <= 10) return '#0ea5e9';
+    if (t <= 15) return '#10b981'; if (t <= 20) return '#eab308'; return '#f97316';
+  }
+  function getVentColor(v) {
+    if (v < 15) return '#bfdbfe'; if (v < 30) return '#60a5fa'; if (v < 50) return '#3b82f6';
+    if (v < 70) return '#1d4ed8'; return '#020617';
+  }
+  function getHumiditeColor(u) {
+    if (u < 30) return '#b45309'; if (u < 50) return '#f59e0b'; if (u < 70) return '#fcd34d';
+    if (u < 90) return '#38bdf8'; if (u < 100) return '#1e3a8a'; return '#000000';
+  }
+  function getVisibiliteColor(vv) {
+    if (vv < 200) return '#581c87'; if (vv < 1000) return '#dc2626'; if (vv < 3000) return '#f97316';
+    if (vv < 5000) return '#eab308'; if (vv < 10000) return '#0ea5e9'; return '#10b981';
+  }
+  function getPluieColor(mm) {
+    if (mm <= 0) return '#94a3b8'; if (mm < 2) return '#bae6fd'; if (mm < 5) return '#38bdf8';
+    if (mm < 10) return '#0284c7'; if (mm < 20) return '#1d4ed8'; return '#7c3aed';
+  }
+
+  // =========================================================================
+  // RADARS SIMULÉS (0 APPEL API)
+  // =========================================================================
+  const RADARS_SUPERVISION = [
+    { id: "65", nom: "Blaisy-Haut",  lat: 47.37, lon: 4.74, ageMin: 4 },
+    { id: "67", nom: "Montancy",     lat: 47.35, lon: 6.95, ageMin: 5 },
+    { id: "52", nom: "Arcis-Troyes", lat: 48.54, lon: 4.14, ageMin: 28 }, // Rouge pour la démo
+    { id: "47", nom: "Nancy",        lat: 48.70, lon: 6.20, ageMin: 3 },
+    { id: "58", nom: "St-Nizier",    lat: 46.08, lon: 4.47, ageMin: 6 }
+  ];
+  const SEUIL_RADAR_HS_MIN = 12;
+
+  function createRadarIcon(statut) {
+    const svg = `<svg viewBox="0 0 24 24">
+      <path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill="#ffffff" stroke="none"/>
+      <path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0 -8.49"/>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0 -14.14"/>
+    </svg>`;
+    return L.divIcon({
+      html: `<div class="radar-pin ${statut}">${svg}</div>`,
+      className: '', iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -11]
+    });
+  }
+
+  function initRadarControlDemo(map) {
+    if (window.radarTimeControl) return;
+    let RadarControl = L.Control.extend({
+      options: { position: 'topright' },
+      onAdd: function () {
+        let div = L.DomUtil.create('div', 'radar-time-control');
+        div.id = 'radar-time-display';
+        div.innerHTML = '📡 Radar (Simulé)';
+        return div;
+      }
+    });
+    window.radarTimeControl = new RadarControl().addTo(map);
+    let step = 0;
+    setInterval(() => {
+      if (!window.radarActif) return;
+      const d = new Date(Date.now() - ((5 - step) * 5) * 60000);
+      const el = document.getElementById('radar-time-display');
+      if (el) el.innerHTML = `📡 Radar (Démo) : ${d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})}`;
+      step = (step + 1) % 6;
+    }, 800);
+  }
+
+  function toggleRadarVisibilite(showAnim, showPins = showAnim) {
+    window.radarActif = showAnim;
+    window.radarPinsActifs = showPins;
+    const displayDiv = document.getElementById('radar-time-display');
+    if (displayDiv) displayDiv.style.opacity = showAnim ? '1' : '0';
+    if (window.coucheRadars && window.carteReseau) {
+      if (showPins) {
+        if (!window.carteReseau.hasLayer(window.coucheRadars)) window.coucheRadars.addTo(window.carteReseau);
+      } else {
+        window.carteReseau.removeLayer(window.coucheRadars);
+      }
+    }
+  }
+
+  window.chargerEtatRadars = function() {
+    if (!window.carteReseau) return;
+    if (!window.coucheRadars) window.coucheRadars = L.layerGroup();
+    if (window.radarPinsActifs !== false && !window.carteReseau.hasLayer(window.coucheRadars)) {
+      window.coucheRadars.addTo(window.carteReseau);
+    }
+    window.coucheRadars.clearLayers();
+    RADARS_SUPERVISION.forEach(r => {
+      const estOk = r.ageMin <= SEUIL_RADAR_HS_MIN;
+      const dt = new Date(Date.now() - r.ageMin * 60000);
+      const dateLocale = dt.toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+      L.marker([r.lat, r.lon], { icon: createRadarIcon(estOk ? 'ok' : 'hs'), zIndexOffset: 200 })
+        .bindPopup(
+          `<div style="font-family:'Inter',sans-serif; font-size:12px;">` +
+          `<b>📡 Radar ${r.nom} (${r.id})</b><br>` +
+          (estOk
+            ? `<span style="color:#047857; font-weight:800;">🟢 Opérationnel</span>`
+            : `<span style="color:#b91c1c; font-weight:800;">🔴 Hors service / Retard (Démo)</span>`) +
+          `<br>Dernière image : <b>${dateLocale}</b> (il y a ${r.ageMin} min)</div>`
+        )
+        .addTo(window.coucheRadars);
+    });
+  };
+
+  // =========================================================================
+  // ÉTAT GLOBAL & SECTEURS
+  // =========================================================================
+  window.secteurActif = "dijon";
+  window.modeActuel = "supervision";
+  window.modeAffichageCarte = "none";
+  window.radarActif = true;
+  window.radarPinsActifs = true;
+  window.stationsCache = {};
+  window.marqueursLeaflet = {};
+  let coucheMarqueurs = null;
+  let nOk = 0, nWarn = 0, nFault = 0;
+  let refreshCount = 0;
+
+  function getSecteurActif() { return SECTEURS[window.secteurActif] || SECTEURS.dijon; }
+
+  function mettreAJourFondEcran() {
+    document.body.className = '';
+    if (window.modeActuel === 'terrain') { document.body.classList.add('bg-terrain'); return; }
+    if (nFault > 0) document.body.classList.add('bg-stormy');
+    else if (nWarn > 0) document.body.classList.add('bg-warning');
+    else document.body.classList.add('bg-sunny');
+  }
+
+  function appliquerInterfaceSecteur() {
+    const sec = getSecteurActif();
+    document.title = `Diag SA NEXT [DÉMO] - ${sec.nom}`;
+    document.getElementById("sousTitreSecteur").textContent = `Supervision — ${sec.nom}`;
+    const btnT = document.getElementById("btnBasculerTerrain");
+    if (btnT) btnT.style.display = sec.hasTerrain ? "inline-block" : "none";
+    if (!sec.hasTerrain && window.modeActuel === "terrain") window.basculerMode();
+  }
+
+  window.ouvrirModaleSecteur = function() {
+    document.getElementById("modalChoixSecteur").style.display = "flex";
+    if (!window.carteChoixSecteur) {
+      window.carteChoixSecteur = L.map('mapChoixSecteur', { center: [47.95, 5.9], zoom: 7, attributionControl: false });
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 12, minZoom: 5 }).addTo(window.carteChoixSecteur);
+      [
+        { id: "dijon",      label: "Dijon (86)",     coords: [47.32, 5.04] },
+        { id: "besancon",   label: "Besançon",       coords: [47.24, 6.02] },
+        { id: "troyes",     label: "Troyes",         coords: [48.30, 4.07] },
+        { id: "nancy",      label: "Nancy",          coords: [48.69, 6.18] },
+        { id: "strasbourg", label: "Strasbourg",     coords: [48.57, 7.75] }
+      ].forEach(p => {
+        L.marker(p.coords, { icon: L.divIcon({ className: '', html: `<div class="mir-pill">${p.label}</div>`, iconSize: [0, 0] }) })
+          .addTo(window.carteChoixSecteur)
+          .on('click', () => choisirSecteurInitial(p.id));
+      });
+    }
+    setTimeout(() => window.carteChoixSecteur.invalidateSize(), 100);
+  };
+
+  window.choisirSecteurInitial = function(idSecteur) {
+    if (!SECTEURS[idSecteur]) return;
+    window.secteurActif = idSecteur;
+    document.getElementById("modalChoixSecteur").style.display = "none";
+    appliquerInterfaceSecteur();
+    if (window.modeActuel === "veille") {
+      afficherTableauVeille(true);
+    } else {
+      scannerRegion(false);
+    }
+  };
+
+  // =========================================================================
+  // SCAN RÉSEAU SIMULÉ (DIRECT)
+  // =========================================================================
+  window.scannerRegion = function(forcer = false) {
+    if (forcer) refreshCount++;
+    const btn = document.getElementById("btnRefreshMap");
+    btn.disabled = true; btn.textContent = "⏳ Mise à jour...";
+
+    document.getElementById("zoneDetailContainer").style.display = "none";
+    document.getElementById("zoneTableauAlertes").style.display = "none";
+
+    nOk = 0; nWarn = 0; nFault = 0;
+    window.stationsCache = {};
+    window.marqueursLeaflet = {};
+
+    document.getElementById("theadReseau").innerHTML = `<tr><th>Station (Anomalies)</th><th>Dernière mesure</th>${PARAMS_RESEAU.map(p => `<th>${p.label}</th>`).join("")}</tr>`;
+    document.getElementById("tbodyReseau").innerHTML = "";
+
+    if (!window.carteReseau) {
+      window.carteReseau = L.map('mapReseau', {
+        center: [47.3, 4.8], zoom: 8,
+        layers: [L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 14, attribution: 'Tiles &copy; Esri' })]
+      });
+      coucheMarqueurs = L.featureGroup().addTo(window.carteReseau);
+      window.carteReseau.on('zoomend', () => { if (window.modeAffichageCarte !== 'none') changerModeCarte(window.modeAffichageCarte, true); });
+      initRadarControlDemo(window.carteReseau);
+    } else {
+      coucheMarqueurs.clearLayers();
+    }
+
+    setTimeout(() => {
+      window.carteReseau.invalidateSize();
+      chargerEtatRadars();
+
+      const ids = getSecteurActif().ids;
+      ids.forEach(id => {
+        const st = STATIONS_BY_ID[id];
+        if (!st) return;
+        const obs = genererObsSimulee(st, 0, refreshCount * 0.13);
+        window.stationsCache[id] = obs;
+
+        const marker = L.marker([st.lat, st.lon], { icon: createStationIcon('ok', st.nom.charAt(0)) });
+        marker.on('click', () => lancerDetailsStation(st.id));
+        window.marqueursLeaflet[id] = marker;
+        injecterStationDansDashboard(st, obs);
+      });
+
+      if (coucheMarqueurs.getBounds().isValid()) {
+        window.carteReseau.fitBounds(coucheMarqueurs.getBounds(), { padding: [30, 30] });
+      }
+      changerModeCarte(window.modeAffichageCarte, true);
+      mettreAJourFondEcran();
+      peuplerSelectTerrain();
+      btn.disabled = false; btn.textContent = "🔄 Simuler actualisation";
+    }, forcer ? 300 : 80);
+  };
+
+  function injecterStationDansDashboard(st, obs) {
+    const ageMin = Math.round((Date.now() - new Date(obs.validity_time).getTime()) / 60000);
+    const isOffline = ageMin >= 30;
+    const capteursPerdus = obs._capteursPerdus || [];
+    const aDefautT = isOffline || estValeurManquante(obs.t);
+    const statut = isOffline ? "fault" : (aDefautT ? "fault" : (capteursPerdus.length > 0 ? "warn" : "ok"));
+    obs._statut = statut;
+
+    if (statut === "ok") nOk++; else if (statut === "warn") nWarn++; else nFault++;
+    document.getElementById("cnt-ok").textContent = nOk;
+    document.getElementById("cnt-warn").textContent = nWarn;
+    document.getElementById("cnt-fault").textContent = nFault;
+
+    const marker = window.marqueursLeaflet[st.id];
+    if (marker) {
+      marker.bindPopup(`<b>${st.nom} (${st.id})</b><br>${statut==='ok'?'✅ OK':(statut==='warn'?'⚠️ Alerte capteur':'⚠️ Station muette / Défaut')}`);
+    }
+
+    if (statut === "warn" || statut === "fault") {
+      document.getElementById("zoneTableauAlertes").style.display = "block";
+      const listePannes = capteursPerdus.map(c => PARAM_INFO_DETAIL[c]?.label || c).join(", ");
+      const badge = isOffline
+        ? `<span style="font-size:11px; color:#ef4444; font-weight:800; background:rgba(239,68,68,0.15); padding:2px 6px; border-radius:4px; border:1px solid rgba(239,68,68,0.4);">Station muette</span>`
+        : (aDefautT
+          ? `<span style="font-size:11px; color:#ef4444; font-weight:800; background:rgba(239,68,68,0.15); padding:2px 6px; border-radius:4px; border:1px solid rgba(239,68,68,0.4);">Défaut majeur (Température)</span>`
+          : `<span style="font-size:11px; color:#d97706; font-weight:800; background:rgba(245,158,11,0.15); padding:2px 6px; border-radius:4px; border:1px solid rgba(245,158,11,0.4);">⚠️ Panne : ${listePannes}</span>`);
+
+      const ageTxt = isOffline
+        ? new Date(obs.validity_time).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})
+        : (ageMin <= 0 ? "à l'instant" : `il y a ${ageMin} min`);
+
+      let tr = `<tr><td><strong><a href="#" onclick="lancerDetailsStation('${st.id}'); return false;" style="color:var(--primary-color); text-decoration:none;">${st.nom} (${st.id})</a></strong><br>${badge}</td>`;
+      tr += `<td class="${isOffline || aDefautT ? 'age-stale' : ''}">${ageTxt}</td>`;
+      PARAMS_RESEAU.forEach(p => {
+        if (isOffline) { tr += `<td class="cell-na">—</td>`; return; }
+        const val = obs[p.key];
+        if (capteursPerdus.includes(p.key)) tr += `<td class="cell-warn">⚠ Panne</td>`;
+        else if (!estValeurManquante(val)) tr += `<td class="cell-ok">${p.format(val)}</td>`;
+        else if (p.key === 't') tr += `<td class="cell-fault">⚠ Défaut</td>`;
+        else tr += `<td class="cell-na">—</td>`;
+      });
+      tr += `</tr>`;
+      document.getElementById("tbodyReseau").insertAdjacentHTML("beforeend", tr);
+    }
+  }
+
+  window.changerModeCarte = function(mode, keepMode = false) {
+    if (window.modeAffichageCarte === mode && !keepMode) mode = 'none';
+    window.modeAffichageCarte = mode;
+    document.querySelectorAll('#zoneReseau .btn-toggle-map').forEach(b => b.classList.remove('active'));
+    if (mode !== 'none') {
+      const btn = document.getElementById('btnMode' + mode.charAt(0).toUpperCase() + mode.slice(1));
+      if (btn) btn.classList.add('active');
+    }
+
+    toggleRadarVisibilite(mode === 'none' || mode === 'pluie', mode === 'none');
+
+    ['Base', 'Temp', 'Vent', 'Humidite', 'Visibilite'].forEach(k => {
+      const el = document.getElementById('legende' + k);
+      if (!el) return;
+      const show = (k === 'Base' && (mode === 'none' || mode === 'pluie')) || (mode === k.toLowerCase());
+      el.style.display = show ? 'flex' : 'none';
+    });
+
+    const zoom = window.carteReseau ? window.carteReseau.getZoom() : 8;
+    for (const id in window.marqueursLeaflet) {
+      const marker = window.marqueursLeaflet[id];
+      const obs = window.stationsCache[id];
+      const st = STATIONS_BY_ID[id];
+      const ageMin = Math.round((Date.now() - new Date(obs.validity_time).getTime()) / 60000);
+      const isOffline = ageMin >= 30;
+      let showMarker = !(mode !== 'none' && isOffline);
+      let text = "", overrideColor = null, showTooltip = false, opacity = 1.0;
+
+      if (!isOffline && showMarker) {
+        if (mode === 'temp') {
+          if (!estValeurManquante(obs.t)) { const c = kelvinToCelsius(obs.t); text = `${c}°C`; overrideColor = getTempColor(parseFloat(c)); showTooltip = zoom >= 9; }
+          else showMarker = false;
+        } else if (mode === 'vent') {
+          if (!estValeurManquante(obs.ff) || !estValeurManquante(obs.raf10)) {
+            const ff = msToKmh(obs.ff || 0), raf = msToKmh(obs.raf10 || 0);
+            overrideColor = getVentColor(Math.max(parseFloat(ff), parseFloat(raf)));
+            text = `💨 ${ff} (${raf})`; showTooltip = zoom >= 9;
+          } else showMarker = false;
+        } else if (mode === 'pluie') {
+          if (obs.rr_per > 0) { text = `💧 ${obs.rr_per} mm`; showTooltip = true; }
+          else opacity = 0.25;
+        } else if (mode === 'humidite') {
+          if (!estValeurManquante(obs.u)) { text = `💧 ${obs.u}%`; overrideColor = getHumiditeColor(obs.u); showTooltip = zoom >= 9; }
+          else showMarker = false;
+        } else if (mode === 'visibilite') {
+          if (!estValeurManquante(obs.vv)) {
+            text = obs.vv < 1000 ? `🌫️ ${obs.vv} m` : `🌫️ ${(obs.vv / 1000).toFixed(1).replace('.0','')} km`;
+            overrideColor = getVisibiliteColor(obs.vv); showTooltip = true;
+          } else showMarker = false;
+        }
+      }
+
+      if (showMarker) {
+        if (!coucheMarqueurs.hasLayer(marker)) coucheMarqueurs.addLayer(marker);
+        marker.setIcon(createStationIcon(isOffline ? 'fault' : obs._statut, st.nom.charAt(0), overrideColor));
+        marker.setOpacity(opacity);
+        if (text && showTooltip) marker.bindTooltip(text, { permanent: true, direction: 'right', className: 'map-live-label', offset: [13, 0] });
+        else marker.unbindTooltip();
+      } else {
+        if (coucheMarqueurs.hasLayer(marker)) coucheMarqueurs.removeLayer(marker);
+        marker.unbindTooltip();
+      }
+    }
+  };
+
+  // =========================================================================
+  // FICHE DÉTAILLÉE & HISTORIQUES SIMULÉS (1H, 24H, ZOOM 6 MIN)
+  // =========================================================================
+  window.actuelleStationId = null;
+
+  window.lancerDetailsStation = function(stationId) {
+    const st = STATIONS_BY_ID[stationId];
+    if (!st) return;
+    window.actuelleStationId = stationId;
+    if (window.carteReseau) window.carteReseau.closePopup();
+
+    document.getElementById("zoneDetailContainer").style.display = "block";
+    document.getElementById("titreDetails").textContent = `Détails : ${st.nom} (${st.id})`;
+    document.getElementById("actionButtonsStation").innerHTML =
+      `<button class="btn-action btn-refresh" onclick="rafraichirStationActuelle()">🔄 Rafraîchir</button>` +
+      `<a href="https://www.google.com/maps/search/?api=1&query=${st.lat},${st.lon}" target="_blank" class="btn-icon" title="Google Maps">🗺️</a>`;
+
+    rafraichirStationActuelle();
+    document.getElementById("cardDernieresObs").scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  window.rafraichirStationActuelle = function() {
+    const st = STATIONS_BY_ID[window.actuelleStationId];
+    const obs = window.stationsCache[st.id] || genererObsSimulee(st, 0);
+    afficherDonneesDetaillees(obs);
+    afficherExtremesUI(st);
+    chargerHistorique1h();
+  };
+
+  function afficherDonneesDetaillees(obs) {
+    const groupes = {};
+    for (const [cle, valeur] of Object.entries(obs)) {
+      const info = PARAM_INFO_DETAIL[cle];
+      if (!info || estValeurManquante(valeur)) continue;
+      if (!groupes[info.group]) groupes[info.group] = [];
+      let aff = info.transform ? `${info.transform(valeur)} ${info.unit}` : `${valeur} ${info.unit}`;
+      if (cle === "metar_brut") aff = `<span style="font-family:monospace; color:#334155; font-size:11px;">${aff}</span>`;
+      groupes[info.group].push(`<tr><td style="width:32%;"><strong>${info.label}</strong></td><td>${aff}</td></tr>`);
+    }
+    let html = `<div style="text-align:center; margin-bottom:16px;">
+      <span style="font-size:15px; font-weight:bold; color:#0f172a; background:rgba(255,255,255,0.65); padding:8px 16px; border-radius:8px; display:inline-block;">
+        ⏱️ Mesure simulée du ${formatHeure(obs.validity_time)}
+      </span></div><div class="table-responsive">`;
+    ["Température", "Humidité & précipitations", "Vent", "Aéronautique & Ciel", "Autres paramètres"].forEach(g => {
+      if (groupes[g]) html += `<h3 style="color:var(--primary-color); font-size:16px; margin:16px 0 8px;">${g}</h3><table><tbody>${groupes[g].join("")}</tbody></table>`;
+    });
+    html += `</div><p style="margin-top:12px;"><a href="#" onclick="const el=document.getElementById('jsonBrutStation'); el.style.display=el.style.display==='none'?'block':'none'; return false;" style="font-size:12.5px; color:#1e293b; font-weight:600;">Voir le JSON brut simulé</a></p>
+      <pre id="jsonBrutStation" style="display:none; background:rgba(255,255,255,0.65); padding:12px; border-radius:6px; font-size:12px; overflow-x:auto;">${JSON.stringify(obs, null, 2)}</pre>`;
+    document.getElementById("contenuObs").innerHTML = html;
+  }
+
+  function afficherExtremesUI(st) {
+    let html = `<div style="display:flex; gap:10px; flex-wrap:wrap;">`;
+    if (st.tx != null) html += `<div style="flex:1; min-width:100px; background:rgba(255,255,255,0.45); padding:10px; border-radius:8px; text-align:center;"><span style="font-size:11px; font-weight:800;">Max Temp. (Jour)</span><br><span style="font-size:18px; font-weight:900; color:#dc2626;">${st.tx} °C</span><br><span style="font-size:11px;">vers 15:00</span></div>`;
+    if (st.tn != null) html += `<div style="flex:1; min-width:100px; background:rgba(255,255,255,0.45); padding:10px; border-radius:8px; text-align:center;"><span style="font-size:11px; font-weight:800;">Min Temp. (Jour)</span><br><span style="font-size:18px; font-weight:900; color:#2563eb;">${st.tn} °C</span><br><span style="font-size:11px;">vers 06:00</span></div>`;
+    if (st.raf_max != null) html += `<div style="flex:1; min-width:100px; background:rgba(255,255,255,0.45); padding:10px; border-radius:8px; text-align:center;"><span style="font-size:11px; font-weight:800;">Rafale Max (Jour)</span><br><span style="font-size:18px; font-weight:900; color:#7c3aed;">${st.raf_max} km/h</span><br><span style="font-size:11px;">vers 11:00</span></div>`;
+    if (st.pluie > 0) html += `<div style="flex:1; min-width:100px; background:rgba(255,255,255,0.45); padding:10px; border-radius:8px; text-align:center;"><span style="font-size:11px; font-weight:800;">Pluie (24h)</span><br><span style="font-size:18px; font-weight:900; color:#0284c7;">${st.pluie.toFixed(1)} mm</span><br><span style="font-size:11px;">Cumul glissant</span></div>`;
+    html += `</div>`;
+    document.getElementById("zoneExtremesJournee").innerHTML = html;
+  }
+
+  window.chargerHistorique1h = function() {
+    document.getElementById("btnHist1h").style.display = "none";
+    document.getElementById("btnHist24h").style.display = "inline-block";
+    document.getElementById("btnHist24h").textContent = "Sur 24h (pas 1h)";
+    document.getElementById("titreHistorique").textContent = "Historique — dernière heure (pas 6 min)";
+    const st = STATIONS_BY_ID[window.actuelleStationId];
+    const res = [];
+    for (let i = 0; i <= 10; i++) res.push(genererObsSimulee(st, i * 6));
+    afficherHistorique(res, true);
+  };
+
+  window.chargerHistorique24h = function() {
+    document.getElementById("btnHist24h").style.display = "none";
+    document.getElementById("btnHist1h").style.display = "inline-block";
+    document.getElementById("titreHistorique").textContent = "Historique — 24 dernières heures (cliquez une heure pour le détail 6 min)";
+    const st = STATIONS_BY_ID[window.actuelleStationId];
+    const res = [];
+    for (let i = 0; i < 24; i++) res.push(genererObsSimulee(st, i * 60));
+    afficherHistorique(res, false);
+  };
+
+  window.chargerHistorique6mPourHeure = function(offsetBaseMin, heureLabel) {
+    document.getElementById("titreHistorique").textContent = `Détail 6 min autour de ${heureLabel}`;
+    document.getElementById("btnHist24h").style.display = "inline-block";
+    document.getElementById("btnHist24h").textContent = "⬅️ Retour 24h";
+    document.getElementById("btnHist1h").style.display = "none";
+    const st = STATIONS_BY_ID[window.actuelleStationId];
+    const res = [];
+    for (let i = 0; i < 10; i++) res.push(genererObsSimulee(st, offsetBaseMin + i * 6));
+    afficherHistorique(res, true);
+  };
+
+  function afficherHistorique(resultats, is6m) {
+    const clesExclues = ['metar_decode', 'metar_brut', 'nuages_metar', is6m ? 'rr1' : 'rr_per'];
+    const present = new Set(['t']);
+    resultats.forEach(o => Object.keys(o).forEach(k => { if (PARAM_INFO_DETAIL[k] && !clesExclues.includes(k)) present.add(k); }));
+    const cles = Object.keys(PARAM_INFO_DETAIL).filter(k => present.has(k));
+
+    let html = `<div class="table-responsive"><table><thead><tr><th>Heure</th>${cles.map(k => `<th>${PARAM_INFO_DETAIL[k].label}</th>`).join("")}</tr></thead><tbody>`;
+    resultats.forEach((o, idx) => {
+      const h = new Date(o.validity_time).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+      html += `<tr>`;
+      html += !is6m
+        ? `<td style="cursor:pointer; color:#0056b3; font-weight:800; text-decoration:underline;" onclick="chargerHistorique6mPourHeure(${idx * 60}, '${h}')">📅 ${h}</td>`
+        : `<td><strong>${h}</strong></td>`;
+      cles.forEach(k => {
+        const v = o[k], info = PARAM_INFO_DETAIL[k];
+        if (estValeurManquante(v)) html += `<td style="color:#64748b;">—</td>`;
+        else html += `<td>${info.transform ? info.transform(v) : v} ${info.unit || ''}</td>`;
+      });
+      html += `</tr>`;
+    });
+    document.getElementById("contenuHistorique").innerHTML = html + `</tbody></table></div>`;
+  }
+
+  // =========================================================================
+  // VEILLE 24H (DONNÉES LOCALES)
+  // =========================================================================
+  window.veilleAfficherOk = false;
+  window.veilleModeCarte = 'anomalies';
+  window.veilleTriCol = 'anomalies';
+  window.veilleTriSens = 'asc';
+  window.carteVeille = null;
+  window.coucheMarqueursVeille = null;
+
+  function construireDonneesVeilleSecteur() {
+    return getSecteurActif().ids.map(id => {
+      const st = STATIONS_BY_ID[id];
+      const ov = DEMO_VEILLE_ANOMALIES[id];
+      return {
+        ...st,
+        completude: ov ? ov.comp : 23,
+        heures_manquantes: ov ? ov.manques : [],
+        anomalies: ov ? ov.anoms : [],
+        pluie: id === "21065001" ? 0.0 : st.pluie
+      };
+    });
+  }
+
+  window.basculerVeille = function() {
+    const zV = document.getElementById('zoneVeille');
+    const btnV = document.getElementById('btnBasculerVeille');
+    if (zV.style.display === 'block') {
+      zV.style.display = 'none';
+      btnV.innerHTML = '📊 Veille'; btnV.style.background = '#f59e0b';
+      window.modeActuel = 'supervision';
+      document.getElementById('zoneReseau').style.display = 'block';
+      document.getElementById('blocBtnContacts').style.display = 'block';
+      setTimeout(() => { if (window.carteReseau) window.carteReseau.invalidateSize(); }, 80);
+      mettreAJourFondEcran();
+      return;
+    }
+    if (window.modeActuel === 'terrain') {
+      document.body.classList.remove('bg-terrain');
+      const btnT = document.getElementById('btnBasculerTerrain');
+      btnT.innerHTML = 'Mode Terrain 📍'; btnT.classList.remove('mode-supervision');
+    }
+    window.modeActuel = 'veille';
+    document.getElementById('zoneReseau').style.display = 'none';
+    document.getElementById('zoneDetailContainer').style.display = 'none';
+    document.getElementById('zoneTerrain').style.display = 'none';
+    document.getElementById('blocBtnContacts').style.display = 'none';
+    zV.style.display = 'block';
+    btnV.innerHTML = '🖥️ Direct'; btnV.style.background = '#3b82f6';
+    mettreAJourFondEcran();
+    afficherTableauVeille(true);
+  };
+
+  window.toggleVeilleToutesStations = function() {
+    window.veilleAfficherOk = !window.veilleAfficherOk;
+    document.getElementById('btnVeilleTout').classList.toggle('active', window.veilleAfficherOk);
+    afficherTableauVeille(false);
+  };
+
+  window.changerModeCarteVeille = function(mode) {
+    window.veilleModeCarte = mode;
+    ['anomalies', 'tn', 'tx', 'pluie', 'vent'].forEach(m => {
+      const el = document.getElementById('btnVMap' + m.charAt(0).toUpperCase() + m.slice(1));
+      if (el) el.classList.toggle('active', m === mode);
+    });
+    afficherCarteVeille(false);
+  };
+
+  window.trierTableauVeille = function(col) {
+    if (window.veilleTriCol === col) window.veilleTriSens = window.veilleTriSens === 'asc' ? 'desc' : 'asc';
+    else { window.veilleTriCol = col; window.veilleTriSens = ['tx','pluie','raf_max'].includes(col) ? 'desc' : 'asc'; }
+    afficherTableauVeille(false);
+  };
+
+  function afficherCarteVeille(recentrer) {
+    const liste = construireDonneesVeilleSecteur();
+    if (!window.carteVeille) {
+      window.carteVeille = L.map('mapVeille', {
+        center: [47.3, 4.8], zoom: 8, preferCanvas: true,
+        layers: [L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 14, attribution: 'Tiles &copy; Esri' })]
+      });
+      window.coucheMarqueursVeille = L.featureGroup().addTo(window.carteVeille);
+      window.carteVeille.on('zoomend', () => afficherCarteVeille(false));
+    }
+    setTimeout(() => window.carteVeille.invalidateSize(), 80);
+    window.coucheMarqueursVeille.clearLayers();
+
+    const mode = window.veilleModeCarte;
+    const zoom = window.carteVeille.getZoom();
+
+    liste.forEach(s => {
+      const hasR = s.anomalies.some(a => a.niveau === 'rouge');
+      const hasO = s.anomalies.length > 0 && !hasR;
+      let color = '#10b981', radius = 7, opacity = 0.9, lbl = '';
+      if (mode === 'anomalies') {
+        if (hasR) { color = '#ef4444'; radius = 9; }
+        else if (hasO) { color = '#f59e0b'; radius = 8; }
+        else { radius = 6; opacity = 0.72; }
+      } else if (mode === 'tn') { if (s.tn == null) return; color = getTempColor(s.tn); lbl = `${s.tn}°`; }
+      else if (mode === 'tx') { if (s.tx == null) return; color = getTempColor(s.tx); lbl = `${s.tx}°`; }
+      else if (mode === 'pluie') { color = getPluieColor(s.pluie); if (s.pluie > 0) { lbl = `${s.pluie} mm`; radius = 8; } else { opacity = 0.25; radius = 5; } }
+      else if (mode === 'vent') { if (s.raf_max == null) return; color = getVentColor(s.raf_max); lbl = `${s.raf_max}`; }
+
+      const popupAnoms = s.anomalies.length
+        ? `<br><span style="color:#b91c1c; font-weight:700;">${s.anomalies.map(a => '• ' + a.msg).join('<br>')}</span>`
+        : `<br><span style="color:#047857; font-weight:700;">✅ Aucune anomalie</span>`;
+      const m = L.circleMarker([s.lat, s.lon], { radius, fillColor: color, color: '#1e293b', weight: 1.5, opacity, fillOpacity: opacity })
+        .bindPopup(`<div style="font-size:12px;"><strong>${s.nom} (${s.id})</strong><br>Complétude : <b>${s.completude}/23h</b><br>Tn : <b>${s.tn ?? '—'} °C</b> | Tx : <b>${s.tx ?? '—'} °C</b><br>Pluie : <b>${s.pluie} mm</b> | Raf. : <b>${s.raf_max ?? '—'} km/h</b>${popupAnoms}<br><a href="#" onclick="basculerVeille(); lancerDetailsStation('${s.id}'); return false;" style="color:#0056b3; font-weight:800;">🔎 Voir la fiche en direct</a></div>`);
+      if (lbl && zoom >= 9) m.bindTooltip(lbl, { permanent: true, direction: 'right', className: 'map-live-label', offset: [8, 0] });
+      window.coucheMarqueursVeille.addLayer(m);
+    });
+    if (recentrer && window.coucheMarqueursVeille.getBounds().isValid()) {
+      window.carteVeille.fitBounds(window.coucheMarqueursVeille.getBounds(), { padding: [25, 25] });
+    }
+  }
+
+  function afficherTableauVeille(recentrer) {
+    const liste = construireDonneesVeilleSecteur();
+    const nowStr = new Date().toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+    document.getElementById('veilleMetaInfo').textContent = `Simulation générée le ${nowStr} — Jeu de démonstration (24h glissantes)`;
+
+    let nbOk = 0, nbO = 0, nbR = 0;
+    liste.forEach(s => { if (!s.anomalies.length) nbOk++; else if (s.anomalies.some(a => a.niveau === 'rouge')) nbR++; else nbO++; });
+    document.getElementById('v-cnt-total').textContent = liste.length;
+    document.getElementById('v-cnt-ok').textContent = nbOk;
+    document.getElementById('v-cnt-orange').textContent = nbO;
+    document.getElementById('v-cnt-rouge').textContent = nbR;
+
+    afficherCarteVeille(recentrer);
+
+    const aAfficher = window.veilleAfficherOk ? liste : liste.filter(s => s.anomalies.length > 0);
+    const col = window.veilleTriCol, dir = window.veilleTriSens === 'asc' ? 1 : -1;
+    aAfficher.sort((a, b) => {
+      if (col === 'anomalies') {
+        const sc = s => !s.anomalies.length ? 2 : (s.anomalies.some(x => x.niveau === 'rouge') ? 0 : 1);
+        return (sc(a) - sc(b)) * dir || a.nom.localeCompare(b.nom);
+      }
+      if (col === 'nom') return a.nom.localeCompare(b.nom) * dir;
+      const va = a[col], vb = b[col];
+      if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
+      return (va - vb) * dir;
+    });
+
+    if (!aAfficher.length) {
+      document.getElementById('contenuVeille').innerHTML = `<p style="font-weight:700; color:#047857; text-align:center; padding:20px;">✅ Aucune anomalie sur ce secteur.</p>`;
+      return;
+    }
+
+    const fl = c => window.veilleTriCol === c ? (window.veilleTriSens === 'asc' ? ' ▲' : ' ▼') : '';
+    const th = (c, l) => `<th onclick="trierTableauVeille('${c}')" style="cursor:pointer;">${l}${fl(c)}</th>`;
+    let html = `<table class="reseau"><thead><tr>${th('nom','Station')}${th('anomalies','Anomalies détectées')}${th('tn','Tn')}${th('tx','Tx')}${th('pluie','Pluie')}${th('raf_max','Raf. max')}${th('completude','Complétude')}</tr></thead><tbody>`;
+    aAfficher.forEach(s => {
+      const badges = !s.anomalies.length
+        ? `<span style="color:#047857; font-weight:700;">✅ OK</span>`
+        : s.anomalies.map(a => {
+            const bg = a.niveau === 'rouge' ? 'rgba(239,68,68,0.2)' : 'rgba(245,158,11,0.25)';
+            const ct = a.niveau === 'rouge' ? '#b91c1c' : '#b45309';
+            const bd = a.niveau === 'rouge' ? '#ef4444' : '#f59e0b';
+            return `<span class="veille-badge" style="background:${bg}; color:${ct}; border:1px solid ${bd};">${a.msg}</span>`;
+          }).join('');
+      const mq = s.heures_manquantes.length ? `<div class="veille-manques">${s.heures_manquantes.slice(0,5).join(', ')}${s.heures_manquantes.length>5?' (+'+(s.heures_manquantes.length-5)+')':''}</div>` : '';
+      const cc = s.completude <= 18 ? 'cell-fault' : (s.completude < 23 ? 'cell-warn' : 'cell-ok');
+      html += `<tr>
+        <td style="text-align:left; white-space:normal;"><a href="#" onclick="basculerVeille(); lancerDetailsStation('${s.id}'); return false;" style="color:var(--primary-color); text-decoration:none; font-weight:800;">${s.nom} (${s.id})</a></td>
+        <td style="text-align:left; white-space:normal;">${badges}</td>
+        <td>${s.tn != null ? s.tn + ' °C' : '—'}</td>
+        <td>${s.tx != null ? s.tx + ' °C' : '—'}</td>
+        <td>${s.pluie != null ? s.pluie + ' mm' : '—'}</td>
+        <td>${s.raf_max != null ? s.raf_max + ' km/h' : '—'}</td>
+        <td class="${cc}">${s.completude}/23h${mq}</td>
+      </tr>`;
+    });
+    document.getElementById('contenuVeille').innerHTML = html + `</tbody></table>`;
+  }
+
+  // =========================================================================
+  // MODE TERRAIN — BAC À SABLE 100% LOCAL (0 SUPABASE)
+  // =========================================================================
+  function genererPhotoDemoDataUrl(titre) {
+    const c = document.createElement('canvas'); c.width = 480; c.height = 300;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 300);
+    grad.addColorStop(0, '#0284c7'); grad.addColorStop(0.55, '#bae6fd');
+    grad.addColorStop(0.56, '#15803d'); grad.addColorStop(1, '#14532d');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 480, 300);
+    // Petit mât météo schématique
+    ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(240, 220); ctx.lineTo(240, 70); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(218, 120, 44, 28);
+    ctx.fillStyle = 'rgba(15,23,42,0.75)'; ctx.fillRect(0, 250, 480, 50);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px Inter, sans-serif';
+    ctx.fillText('📸 DÉMO — ' + titre, 16, 281);
+    return c.toDataURL('image/png');
+  }
+
+  const DEMO_MAINT_DB = [
+    { id: "d1", station_id: "21473001", date: new Date(Date.now() - 86400000 * 3).toISOString(), type: "📊 Étalonnage", badge: "#3b82f6", detail: "Pluvio Augets - ✅ CONFORME. G: 20.10 g | D: 19.95 g (Erreur: +0.13%)" },
+    { id: "d2", station_id: "21473001", date: new Date(Date.now() - 86400000 * 12).toISOString(), type: "📝 Observation", badge: "#8b5cf6", detail: "Nettoyage cône pluvio et contrôle niveau à bulle OK. RAS." },
+    { id: "d3", station_id: "21473001", date: new Date(Date.now() - 86400000 * 12).toISOString(), type: "📸 Photo", badge: "#10b981", detail: "Vue générale du parc (Démo)", lien: null },
+    { id: "d4", station_id: "58079004", date: new Date(Date.now() - 86400000 * 5).toISOString(), type: "🔧 Remplacement", badge: "#f59e0b", detail: "Nouveau Anémomètre (S/N: DEMO-2026-884)" }
+  ];
+
+  window.stationTerrainId = "21473001";
+
+  function peuplerSelectTerrain() {
+    const sel = document.getElementById("selectStationTerrain");
+    if (!sel) return;
+    sel.innerHTML = "";
+    const liste = SECTEURS.dijon.ids.map(id => STATIONS_BY_ID[id]).filter(Boolean).sort((a,b) => a.nom.localeCompare(b.nom));
+    liste.forEach(st => {
+      const opt = document.createElement("option");
+      opt.value = st.id;
+      opt.textContent = st.id === "21473001" ? `${st.nom} (${st.id}) 📍 Plus proche (0.4 km)` : `${st.nom} (${st.id})`;
+      if (st.id === window.stationTerrainId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  window.basculerMode = function() {
+    const btn = document.getElementById('btnBasculerTerrain');
+    const zV = document.getElementById('zoneVeille');
+    if (zV.style.display === 'block') {
+      zV.style.display = 'none';
+      const btnV = document.getElementById('btnBasculerVeille');
+      btnV.innerHTML = '📊 Veille'; btnV.style.background = '#f59e0b';
+      window.modeActuel = 'supervision';
+    }
+
+    if (window.modeActuel === 'supervision') {
+      window.modeActuel = 'terrain';
+      btn.innerHTML = 'Mode Supervision 🖥️'; btn.classList.add('mode-supervision');
+      document.getElementById('zoneReseau').style.display = 'none';
+      document.getElementById('zoneDetailContainer').style.display = 'none';
+      document.getElementById('blocBtnContacts').style.display = 'none';
+      document.getElementById('zoneTerrain').style.display = 'block';
+      peuplerSelectTerrain();
+      fermerFormulaires();
+    } else {
+      window.modeActuel = 'supervision';
+      btn.innerHTML = 'Mode Terrain 📍'; btn.classList.remove('mode-supervision');
+      document.getElementById('zoneTerrain').style.display = 'none';
+      document.getElementById('zoneReseau').style.display = 'block';
+      document.getElementById('blocBtnContacts').style.display = 'block';
+      setTimeout(() => { if (window.carteReseau) window.carteReseau.invalidateSize(); }, 80);
+    }
+    mettreAJourFondEcran();
+  };
+
+  window.changerStationTerrain = function() {
+    window.stationTerrainId = document.getElementById("selectStationTerrain").value;
+    fermerFormulaires();
+  };
+
+  window.ouvrirFormulaire = function(type) {
+    fermerFormulaires();
+    const mapId = { observation:'formObservation', consult:'consultMaintenance', photo:'formPhoto', materiel:'formMateriel', etalonnage:'formEtalonnage' };
+    if (mapId[type]) document.getElementById(mapId[type]).style.display = "block";
+  };
+
+  window.fermerFormulaires = function() {
+    ["formObservation", "consultMaintenance", "formPhoto", "formMateriel", "formEtalonnage"].forEach(id => {
+      document.getElementById(id).style.display = "none";
+    });
+  };
+
+  window.enregistrerObservation = function() {
+    const txt = document.getElementById("obsTexte").value.trim();
+    if (!txt) return alert("Veuillez saisir une observation.");
+    DEMO_MAINT_DB.unshift({ id: "u" + Date.now(), station_id: window.stationTerrainId, date: new Date().toISOString(), type: "📝 Observation", badge: "#8b5cf6", detail: txt });
+    document.getElementById("obsTexte").value = "";
+    alert("✅ Observation ajoutée en mémoire locale (Démo) !");
+    chargerHistoriqueMaintenance();
+  };
+
+  window.enregistrerMateriel = function() {
+    const type = document.getElementById("matType").value;
+    const sn = document.getElementById("matNouveauSn").value.trim() || "SN-DEMO-001";
+    DEMO_MAINT_DB.unshift({ id: "m" + Date.now(), station_id: window.stationTerrainId, date: new Date().toISOString(), type: "🔧 Remplacement", badge: "#f59e0b", detail: `Nouveau ${type} (S/N: ${sn})` });
+    document.getElementById("matNouveauSn").value = "";
+    alert("✅ Remplacement matériel enregistré (Démo) !");
+    chargerHistoriqueMaintenance();
+  };
+
+  window.envoyerPhoto = function() {
+    const tag = document.getElementById("photoTag").value.trim() || "Constat terrain";
+    const input = document.getElementById("photoInput");
+    const sauver = (dataUrl) => {
+      DEMO_MAINT_DB.unshift({ id: "p" + Date.now(), station_id: window.stationTerrainId, date: new Date().toISOString(), type: "📸 Photo", badge: "#10b981", detail: tag, lien: dataUrl });
+      document.getElementById("photoTag").value = "";
+      input.value = "";
+      alert("✅ Photo enregistrée en local (Démo) !");
+      chargerHistoriqueMaintenance();
+    };
+    if (input.files && input.files[0]) {
+      const r = new FileReader();
+      r.onload = e => sauver(e.target.result);
+      r.readAsDataURL(input.files[0]);
+    } else {
+      sauver(genererPhotoDemoDataUrl(tag));
+    }
+  };
+
+  window.adapterFormulairePluvio = function() {
+    const t = document.getElementById("pluvioType").value;
+    document.getElementById("blocAugets").style.display = t === "Augets" ? "block" : "none";
+    document.getElementById("blocLambrecht").style.display = t === "Lambrecht" ? "block" : "none";
+  };
+
+  window.calculerErreurAugets = function() {
+    const et = parseFloat(document.getElementById("etalonAugets").value) || 20;
+    const g = parseFloat(document.getElementById("mesureGauche").value) || 0;
+    const d = parseFloat(document.getElementById("mesureDroit").value) || 0;
+    if (g > 0 || d > 0) {
+      const err = (((g + d) / 2) - et) / et * 100;
+      const el = document.getElementById("erreurAugets");
+      el.value = err > 0 ? `Sous-estime de ${Math.abs(err).toFixed(2)} %` : (err < 0 ? `Surestime de ${Math.abs(err).toFixed(2)} %` : "Exact (0 %)");
+      el.style.color = Math.abs(err) <= 4 ? "#10b981" : "#ef4444";
+      document.getElementById("resultatEtalonnage").value = Math.abs(err) <= 4 ? "true" : "false";
+    }
+  };
+
+  window.calculerEcartLambrecht = function() {
+    const et = parseFloat(document.getElementById("etalonLambrecht").value);
+    const m = parseFloat(document.getElementById("mesurePoids").value) || 0;
+    if (et > 0 && m > 0) {
+      const ec = m - et;
+      const el = document.getElementById("ecartLambrecht");
+      el.value = ec > 0 ? `Excès de ${Math.abs(ec).toFixed(2)} g` : (ec < 0 ? `Déficit de ${Math.abs(ec).toFixed(2)} g` : "Exact (0 g)");
+      el.style.color = Math.abs(ec) <= 2 ? "#10b981" : "#ef4444";
+      document.getElementById("resultatEtalonnage").value = Math.abs(ec) <= 2 ? "true" : "false";
+    }
+  };
+
+  window.enregistrerEtalonnage = function() {
+    const type = document.getElementById("pluvioType").value;
+    const ok = document.getElementById("resultatEtalonnage").value === "true";
+    const resTxt = ok ? "✅ CONFORME" : "❌ HORS TOLÉRANCE";
+    let det = `Pluvio ${type} - ${resTxt}. `;
+    if (type === "Augets") {
+      const g = parseFloat(document.getElementById("mesureGauche").value) || 20;
+      const d = parseFloat(document.getElementById("mesureDroit").value) || 20;
+      const et = parseFloat(document.getElementById("etalonAugets").value) || 20;
+      const err = ((((g + d) / 2) - et) / et * 100).toFixed(2);
+      det += `G: ${g}g | D: ${d}g (Erreur: ${err}%)`;
+    } else {
+      const m = parseFloat(document.getElementById("mesurePoids").value) || 3.49;
+      const et = parseFloat(document.getElementById("etalonLambrecht").value) || 3.49;
+      det += `Mesuré: ${m}g | Écart: ${(m - et).toFixed(2)}g`;
+    }
+    DEMO_MAINT_DB.unshift({ id: "e" + Date.now(), station_id: window.stationTerrainId, date: new Date().toISOString(), type: "📊 Étalonnage", badge: "#3b82f6", detail: det });
+    alert("✅ Étalonnage enregistré en local (Démo) !");
+    chargerHistoriqueMaintenance();
+  };
+
+  window.supprimerIntervention = function(id) {
+    if (!confirm("Supprimer cet élément de la démo ?")) return;
+    const idx = DEMO_MAINT_DB.findIndex(x => x.id === id);
+    if (idx !== -1) DEMO_MAINT_DB.splice(idx, 1);
+    chargerHistoriqueMaintenance();
+  };
+
+  window.chargerHistoriqueMaintenance = function() {
+    ouvrirFormulaire('consult');
+    const items = DEMO_MAINT_DB.filter(x => x.station_id === window.stationTerrainId);
+    if (!items.length) {
+      document.getElementById("contenuConsultMaintenance").innerHTML = "<p>Aucune intervention enregistrée sur cette station (ajoutez-en une pour tester !).</p>";
+      return;
+    }
+    let html = `<ul style="list-style:none; padding:0; margin:0;">`;
+    items.forEach(ev => {
+      if (ev.type === "📸 Photo" && !ev.lien) ev.lien = genererPhotoDemoDataUrl(ev.detail);
+      html += `<li style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); padding:12px; margin-bottom:10px; border-radius:8px; position:relative;">
+        <button onclick="supprimerIntervention('${ev.id}')" style="position:absolute; top:8px; right:8px; width:auto; background:none; border:none; cursor:pointer; font-size:16px;" title="Supprimer">🗑️</button>
+        <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;">📅 ${new Date(ev.date).toLocaleString('fr-FR')}</div>
+        <div><span style="background:${ev.badge}; color:white; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:bold;">${ev.type}</span></div>
+        <div style="margin-top:6px; font-size:14px; font-weight:600; padding-right:25px;">${ev.detail}</div>
+        ${ev.lien ? `<div style="margin-top:8px;"><img src="${ev.lien}" class="img-apercu-maintenance" alt="Aperçu démo"></div>` : ''}
+      </li>`;
+    });
+    document.getElementById("contenuConsultMaintenance").innerHTML = html + `</ul>`;
+  };
+
+  // =========================================================================
+  // CONTACTS FACTICES POUR LA PRÉSENTATION
+  // =========================================================================
+  const CONTACTS_DEMO = {
+    aero: [
+      { titre: "CRA Secteur Nord-Est (Démo)", numeros: [{ role: "CRA", tel: "03 68 00 00 01" }] },
+      { titre: "CRA Secteur Centre-Est (Démo)", numeros: [{ role: "CRA", tel: "04 72 00 00 02" }] }
+    ],
+    systemes: [
+      { titre: "INFRASTRUCTURES / COFFRETS", numeros: [{ role: "Référent", tel: "05 61 00 00 10" }, { role: "Tech 1", tel: "05 61 00 00 11" }] },
+      { titre: "MERCURY / OPALE / PULSIA", numeros: [{ role: "Référent", tel: "05 61 00 00 20" }, { role: "Tech 1", tel: "05 61 00 00 21" }] }
+    ],
+    capteurs: [
+      { titre: "VENT & RAYONNEMENT", numeros: [{ role: "Référent", tel: "05 61 00 00 30" }, { role: "Tech", tel: "05 61 00 00 31" }] },
+      { titre: "PRÉCIPITATIONS / NEIGE", numeros: [{ role: "Référent", tel: "05 61 00 00 40" }, { role: "Tech", tel: "05 61 00 00 41" }] },
+      { titre: "TEMPÉRATURE / HYGRO / BARO", numeros: [{ role: "Référent", tel: "05 61 00 00 50" }, { role: "Tech", tel: "05 61 00 00 51" }] }
+    ]
+  };
+
+  window.ouvrirModaleContacts = function() {
+    document.getElementById('modaleContacts').style.display = 'flex';
+    afficherOngletContact('aero');
+  };
+  window.fermerModaleContacts = function() {
+    document.getElementById('modaleContacts').style.display = 'none';
+  };
+  window.afficherOngletContact = function(cat) {
+    document.getElementById('tabContactAero').classList.toggle('active', cat === 'aero');
+    document.getElementById('tabContactSys').classList.toggle('active', cat === 'systemes');
+    document.getElementById('tabContactCap').classList.toggle('active', cat === 'capteurs');
+    document.getElementById('listeContactsBody').innerHTML = CONTACTS_DEMO[cat].map(item => {
+      const liens = item.numeros.map(n => {
+        const bg = n.role.includes('Réf') || n.role === 'CRA' ? '#0056b3' : '#475569';
+        return `<a href="#" onclick="alert('Mode Démo : appel simulé vers ${n.tel}'); return false;" style="display:inline-flex; align-items:center; gap:6px; background:${bg}; color:#fff; text-decoration:none; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700;"><span>${n.role} :</span> <span>📞 ${n.tel}</span></a>`;
+      }).join('');
+      return `<div style="background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:10px 12px;"><div style="font-weight:800; font-size:13px; color:#0f172a; margin-bottom:8px;">${item.titre}</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${liens}</div></div>`;
+    }).join('');
+  };
+
+  // Démarrage immédiat sur Dijon
+  document.addEventListener("DOMContentLoaded", () => {
+    appliquerInterfaceSecteur();
+    scannerRegion(false);
+  });
+</script>
+</body>
+</html>
