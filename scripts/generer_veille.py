@@ -480,7 +480,6 @@ def detecter_anomalies(stations, heures_utc):
             capteurs_surveilles = [
                 ("temp",        "Température",    st["heures_t"]),
                 ("temp",        "Point de rosée", st["heures_td"]),
-                ("pluie",       "Pluviomètre",    st["heures_rr"]),
                 ("vent",        "Vent",           st["heures_vent"]),
                 ("vent",        "Direction vent", st["heures_dd"]),
                 ("humidite",    "Humidité",       len(st["vals_u"])),
