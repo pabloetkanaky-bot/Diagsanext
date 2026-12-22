@@ -459,7 +459,7 @@
     <div class="legende-container" id="legendeBase">
       <div class="legende-titre">État de fonctionnement des stations</div>
       <div><span style="background:rgba(16, 185, 129, 0.8);"></span> OK</div><div><span style="background:rgba(245, 158, 11, 0.8);"></span> Alerte (Capteur)</div><div><span style="background:rgba(239, 68, 68, 0.8);"></span> En défaut / Muette (> 30 min)</div>
-      <div><span style="background:#10b981; border:1px solid #fff;"></span> / <span style="background:#ef4444; border:1px solid #fff; margin-left:0;"></span> Radar OK / HS (&gt; 10 min)</div>
+      <div><span style="background:#10b981; border:1px solid #fff;"></span> / <span style="background:#ef4444; border:1px solid #fff; margin-left:0;"></span> Radar OK / HS (&gt; 12 min)</div>
     </div>
     <div class="legende-container" id="legendeTemp" style="display:none;">
       <div class="legende-titre">Échelle des températures</div>
@@ -935,11 +935,22 @@ window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
       window.radarIndex = (window.radarIndex + 1) % window.radarLayers.length;
   }
 
-  function toggleRadarVisibilite(show) {
-      window.radarActif = show; let displayDiv = document.getElementById('radar-time-display'); if (displayDiv) displayDiv.style.opacity = show ? '1' : '0';
-      if (!show) window.radarLayers.forEach(layer => layer.setOpacity(0));
+ function toggleRadarVisibilite(showAnim, showPins = showAnim) {
+      window.radarActif = showAnim;
+      window.radarPinsActifs = showPins;
+      let displayDiv = document.getElementById('radar-time-display');
+      if (displayDiv) displayDiv.style.opacity = showAnim ? '1' : '0';
+      if (!showAnim) window.radarLayers.forEach(layer => layer.setOpacity(0));
+      if (window.coucheRadars && window.carteReseau) {
+          if (showPins) {
+              if (!window.carteReseau.hasLayer(window.coucheRadars)) window.coucheRadars.addTo(window.carteReseau);
+          } else {
+              window.carteReseau.removeLayer(window.coucheRadars);
+          }
+      }
   }
-// Coordonnées approximatives (à ajuster si besoin au radôme exact)
+
+  // Coordonnées approximatives (à ajuster si besoin au radôme exact)
   const RADARS_SUPERVISION = [
     { id: "65", nom: "Blaisy-Haut",  lat: 47.37, lon: 4.74 },
     { id: "67", nom: "Montancy",     lat: 47.35, lon: 6.95 },
@@ -948,7 +959,7 @@ window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
     { id: "58", nom: "St-Nizier",    lat: 46.08, lon: 4.47 }
     // Optionnel : { id: "42", nom: "Bourges", lat: 47.06, lon: 2.37 }
   ];
-  const SEUIL_RADAR_HS_MIN = 10; // Passer à 10 pour calquer Météociel
+  const SEUIL_RADAR_HS_MIN = 12; // 12 min évite les faux rouges juste avant le scan suivant
 
   function createRadarIcon(statut) {
     const svg = `<svg viewBox="0 0 24 24">
@@ -967,17 +978,89 @@ window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
     });
   }
 
+  async function fetchRadarAvecRetry(url, cleApi, essais = 3) {
+    for (let i = 0; i < essais; i++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetch(url, {
+          headers: { apikey: cleApi },
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        clearTimeout(timeoutId);
+        if (i === essais - 1) throw err;
+        await new Promise(resolve => setTimeout(resolve, 1500 * (i + 1)));
+      }
+    }
+  }
+
+  async function verifierUnRadar(r, m, cleApi) {
+    try {
+      const url = urlProxy(`/public/DPRadar/v1/stations/${r.id}/observations/REFLECTIVITE`, {});
+      const data = await fetchRadarAvecRetry(url, cleApi, 3);
+
+      const dates = Array.isArray(data.links)
+        ? data.links.map(l => l.validity_time).filter(Boolean).map(v => new Date(v)).filter(d => !isNaN(d))
+        : [];
+      if (dates.length === 0) throw new Error("Pas d'horodatage");
+      const dt = new Date(Math.max(...dates.map(d => d.getTime())));
+
+      const ageMin = Math.floor((Date.now() - dt.getTime()) / 60000);
+      const estOk = ageMin <= SEUIL_RADAR_HS_MIN;
+      const dateLocale = dt.toLocaleString('fr-FR', {
+        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+      });
+      const ageTxt = ageMin <= 0
+        ? "à l'instant"
+        : (ageMin < 120 ? `il y a ${ageMin} min` : `il y a ${Math.round(ageMin / 60)} h`);
+
+      m.setIcon(createRadarIcon(estOk ? 'ok' : 'hs'));
+      m.setPopupContent(
+        `<div style="font-family:'Inter',sans-serif; font-size:12px;">` +
+        `<b>📡 Radar ${r.nom} (${r.id})</b><br>` +
+        (estOk
+          ? `<span style="color:#047857; font-weight:800;">🟢 Opérationnel</span>`
+          : `<span style="color:#b91c1c; font-weight:800;">🔴 Hors service / Retard</span>`) +
+        `<br>Dernière image : <b>${dateLocale}</b> (${ageTxt})` +
+        `</div>`
+      );
+      return estOk;
+    } catch (e) {
+      m.setIcon(createRadarIcon('hs'));
+      m.setPopupContent(
+        `<div style="font-family:'Inter',sans-serif; font-size:12px;">` +
+        `<b>📡 Radar ${r.nom} (${r.id})</b><br>` +
+        `<span style="color:#b91c1c; font-weight:800;">🔴 Erreur / Injoignable</span><br>` +
+        `<i>${e.name === 'AbortError' ? 'Délai dépassé (timeout)' : e.message}</i></div>`
+      );
+      return false;
+    }
+  }
+
+  window._radarReqId = 0;
+  window._timerRattrapageRadar = null;
+
   window.chargerEtatRadars = async function() {
     if (!window.carteReseau) return;
     const cleApi = document.getElementById("apikey").value.trim();
     if (!cleApi) return;
 
+    const reqId = ++window._radarReqId;
+    clearTimeout(window._timerRattrapageRadar);
+
     if (!window.coucheRadars) {
-      window.coucheRadars = L.layerGroup().addTo(window.carteReseau);
+      window.coucheRadars = L.layerGroup();
+    }
+    if (window.radarPinsActifs !== false && !window.carteReseau.hasLayer(window.coucheRadars)) {
+      window.coucheRadars.addTo(window.carteReseau);
     }
     window.coucheRadars.clearLayers();
 
-    // Place les icônes grises immédiatement, puis bascule vert / rouge au retour API
     const marqueurs = {};
     RADARS_SUPERVISION.forEach(r => {
       const m = L.marker([r.lat, r.lon], {
@@ -989,48 +1072,23 @@ window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
       marqueurs[r.id] = m;
     });
 
-    await Promise.all(RADARS_SUPERVISION.map(async (r) => {
-      const m = marqueurs[r.id];
-      try {
-        const url = urlProxy(`/public/DPRadar/v1/stations/${r.id}/observations/REFLECTIVITE`, {});
-        const res = await fetch(url, { headers: { apikey: cleApi } });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const enEchec = [];
+    for (const r of RADARS_SUPERVISION) {
+      if (reqId !== window._radarReqId) return;
+      const ok = await verifierUnRadar(r, marqueurs[r.id], cleApi);
+      if (!ok) enEchec.push(r);
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
 
-        const data = await res.json();
-        const lienProduit = Array.isArray(data.links) ? data.links.find(l => l.validity_time) : null;
-        const vTime = lienProduit ? lienProduit.validity_time : null;
-        if (!vTime) throw new Error("Pas d'horodatage");
-
-        const dt = new Date(vTime);
-        const ageMin = Math.round((Date.now() - dt.getTime()) / 60000);
-        const estOk = ageMin <= SEUIL_RADAR_HS_MIN;
-        const dateLocale = dt.toLocaleString('fr-FR', {
-          day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-        });
-        const ageTxt = ageMin <= 0
-          ? "à l'instant"
-          : (ageMin < 120 ? `il y a ${ageMin} min` : `il y a ${Math.round(ageMin / 60)} h`);
-
-        m.setIcon(createRadarIcon(estOk ? 'ok' : 'hs'));
-        m.setPopupContent(
-          `<div style="font-family:'Inter',sans-serif; font-size:12px;">` +
-          `<b>📡 Radar ${r.nom} (${r.id})</b><br>` +
-          (estOk
-            ? `<span style="color:#047857; font-weight:800;">🟢 Opérationnel</span>`
-            : `<span style="color:#b91c1c; font-weight:800;">🔴 Hors service / Retard</span>`) +
-          `<br>Dernière image : <b>${dateLocale}</b> (${ageTxt})` +
-          `</div>`
-        );
-      } catch (e) {
-        m.setIcon(createRadarIcon('hs'));
-        m.setPopupContent(
-          `<div style="font-family:'Inter',sans-serif; font-size:12px;">` +
-          `<b>📡 Radar ${r.nom} (${r.id})</b><br>` +
-          `<span style="color:#b91c1c; font-weight:800;">🔴 Erreur / Injoignable</span><br>` +
-          `<i>${e.message}</i></div>`
-        );
-      }
-    }));
+    if (enEchec.length > 0 && reqId === window._radarReqId) {
+      window._timerRattrapageRadar = setTimeout(async () => {
+        for (const r of enEchec) {
+          if (reqId !== window._radarReqId) return;
+          await verifierUnRadar(r, marqueurs[r.id], cleApi);
+          await new Promise(resolve => setTimeout(resolve, 150));
+        }
+      }, 15000);
+    }
   };
 
   function createStationIcon(statut, lettre, overrideBgColor = null) {
@@ -1796,8 +1854,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
       let btn = document.getElementById(btnId); if (btn) btn.classList.add('active');
     }
 
-    if (mode === 'none' || mode === 'pluie') toggleRadarVisibilite(true); else toggleRadarVisibilite(false);
-
+    toggleRadarVisibilite(mode === 'none' || mode === 'pluie', mode === 'none');
     const elLegendeBase = document.getElementById('legendeBase'); const elLegendeTemp = document.getElementById('legendeTemp');
     const elLegendeVent = document.getElementById('legendeVent'); const elLegendeHum = document.getElementById('legendeHumidite');
     if (elLegendeBase) elLegendeBase.style.display = (mode === 'none' || mode === 'pluie') ? 'flex' : 'none';
