@@ -167,6 +167,7 @@ def collecter_obs_24h(heures_utc):
                     "insolh_aberrant": False,
                     "ray_sum": 0.0,
                     "heures_ray": 0,
+                    "h_capteurs": {},
                 }
 
             st = stations[sid]
@@ -177,6 +178,10 @@ def collecter_obs_24h(heures_utc):
             if cle_heure in st["heures"]:
                 continue
             st["heures"].add(cle_heure)
+
+            def noter_capteur(cle):
+                st["h_capteurs"].setdefault(cle, set()).add(cle_heure)
+
             heure = vtime[11:16]
 
             # Température
@@ -187,6 +192,7 @@ def collecter_obs_24h(heures_utc):
                 st["vals_t"].append(t_inst)
             if t_min is not None or t_max is not None:
                 st["heures_t"] += 1
+                noter_capteur("Température")
             if t_min is not None and (st["tn"] is None or t_min < st["tn"]):
                 st["tn"] = t_min
                 st["h_tn"] = heure
@@ -197,16 +203,19 @@ def collecter_obs_24h(heures_utc):
             # Point de rosée
             if to_float(obs.get("td")) is not None:
                 st["heures_td"] += 1
+                noter_capteur("Point de rosée")
 
             # Vent & direction
             raf = ms_to_kmh(obs.get("fxi") or obs.get("fxy"))
             if raf is not None:
                 st["heures_vent"] += 1
+                noter_capteur("Vent")
                 if st["raf_max"] is None or raf > st["raf_max"]:
                     st["raf_max"] = raf
                     st["h_raf"] = heure
             if to_float(obs.get("dd")) is not None:
                 st["heures_dd"] += 1
+                noter_capteur("Direction vent")
 
             # Pluie
             rr = to_float(obs.get("rr1"))
@@ -218,16 +227,19 @@ def collecter_obs_24h(heures_utc):
             u_val = to_float(obs.get("u"))
             if u_val is not None:
                 st["vals_u"].append(round(u_val))
+                noter_capteur("Humidité")
 
             # Pression (niveau mer)
             pmer = pa_to_hpa(obs.get("pmer"))
             if pmer is not None:
                 st["vals_pmer"].append(pmer)
+                noter_capteur("Pression")
 
             # Insolation (minutes)
             insolh = to_float(obs.get("insolh"))
             if insolh is not None:
                 st["heures_insolh"] += 1
+                noter_capteur("Insolation")
                 st["insolh_sum"] = round(st["insolh_sum"] + insolh, 1)
                 if insolh > 60:
                     st["insolh_aberrant"] = True
@@ -236,19 +248,25 @@ def collecter_obs_24h(heures_utc):
             ray = to_float(obs.get("glo") or obs.get("ray_glo01"))
             if ray is not None:
                 st["heures_ray"] += 1
+                noter_capteur("Rayonnement")
                 st["ray_sum"] = round(st["ray_sum"] + ray, 1)
 
             # Températures du sol & neige
             if to_float(obs.get("t_10")) is not None:
                 st["heures_t10"] += 1
+                noter_capteur("T° sol -10cm")
             if to_float(obs.get("t_20")) is not None:
                 st["heures_t20"] += 1
+                noter_capteur("T° sol -20cm")
             if to_float(obs.get("t_50")) is not None:
                 st["heures_t50"] += 1
+                noter_capteur("T° sol -50cm")
             if to_float(obs.get("t_100")) is not None:
                 st["heures_t100"] += 1
+                noter_capteur("T° sol -1m")
             if to_float(obs.get("sss")) is not None:
                 st["heures_neige"] += 1
+                noter_capteur("Neige")
 
         print(f"[INFO] {dt_str} terminée ({len(stations)} stations)", flush=True)
         time.sleep(0.7)
@@ -475,30 +493,41 @@ def detecter_anomalies(stations, heures_utc):
                         "msg": f"Pyranomètre muet (0 vs {med_ray:.0f} J/cm² voisines)",
                     })
 
-        # 8. Manques horaires sur TOUS les capteurs équipés (dès 1h manquante)
+        # 8. Manques horaires sur TOUS les capteurs équipés (avec heure locale)
         if st["completude"] >= seuil_rouge_comp:
             capteurs_surveilles = [
-                ("temp",        "Température",    st["heures_t"]),
-                ("temp",        "Point de rosée", st["heures_td"]),
-                ("vent",        "Vent",           st["heures_vent"]),
-                ("vent",        "Direction vent", st["heures_dd"]),
-                ("humidite",    "Humidité",       len(st["vals_u"])),
-                ("pression",    "Pression",       len(st["vals_pmer"])),
-                ("rayonnement", "Rayonnement",    st["heures_ray"]),
-                ("insolation",  "Insolation",     st["heures_insolh"]),
-                ("sol",         "T° sol -10cm",   st["heures_t10"]),
-                ("sol",         "T° sol -20cm",   st["heures_t20"]),
-                ("sol",         "T° sol -50cm",   st["heures_t50"]),
-                ("sol",         "T° sol -1m",     st["heures_t100"]),
-                ("neige",       "Neige",          st["heures_neige"]),
+                ("temp",        "Température"),
+                ("temp",        "Point de rosée"),
+                ("vent",        "Vent"),
+                ("vent",        "Direction vent"),
+                ("humidite",    "Humidité"),
+                ("pression",    "Pression"),
+                ("rayonnement", "Rayonnement"),
+                ("insolation",  "Insolation"),
+                ("sol",         "T° sol -10cm"),
+                ("sol",         "T° sol -20cm"),
+                ("sol",         "T° sol -50cm"),
+                ("sol",         "T° sol -1m"),
+                ("neige",       "Neige"),
             ]
-            for type_cap, nom_cap, nb_ok in capteurs_surveilles:
+            for type_cap, nom_cap in capteurs_surveilles:
+                h_ok = st["h_capteurs"].get(nom_cap, set())
+                nb_ok = len(h_ok)
                 if 0 < nb_ok < st["completude"]:
-                    manquantes = st["completude"] - nb_ok
+                    manques_cap = [
+                        datetime.strptime(dt_str, "%Y-%m-%dT%H:%M:%SZ")
+                        .replace(tzinfo=timezone.utc)
+                        .astimezone(TZ_PARIS)
+                        .strftime("%Hh")
+                        for dt_str in heures_utc
+                        if dt_str[:13] in st["heures"] and dt_str[:13] not in h_ok
+                    ]
+                    manquantes = len(manques_cap)
+                    detail = ", ".join(manques_cap) if manquantes <= 6 else f"{nb_ok}/{st['completude']}h"
                     st["anomalies"].append({
                         "type": type_cap,
                         "niveau": "rouge" if manquantes >= 6 else "orange",
-                        "msg": f"Manque {nom_cap} ({nb_ok}/{st['completude']}h)",
+                        "msg": f"Manque {nom_cap} ({detail})",
                     })
 
         if st["anomalies"]:
@@ -511,7 +540,7 @@ def detecter_anomalies(stations, heures_utc):
     # Nettoyage des listes et compteurs temporaires pour garder un veille.json léger
     for st in liste:
         for cle_tmp in (
-            "heures", "vals_t", "vals_u", "vals_pmer", "insolh_aberrant",
+            "heures", "h_capteurs", "vals_t", "vals_u", "vals_pmer", "insolh_aberrant",
             "heures_td", "heures_dd", "heures_t10", "heures_t20",
             "heures_t50", "heures_t100", "heures_neige",
         ):
