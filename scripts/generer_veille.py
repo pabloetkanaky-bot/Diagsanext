@@ -450,22 +450,25 @@ def detecter_anomalies(stations, heures_utc):
                         "msg": f"Pyranomètre muet (0 vs {med_ray:.0f} J/cm² voisines)",
                     })
 
-        # 8. Manques horaires sur capteurs optionnels (rayonnement / insolation)
+       # 8. Manques horaires par capteur (uniquement si la station est équipée)
         if st["completude"] >= seuil_rouge_comp:
-            if 0 < st["heures_ray"] <= st["completude"] - 2:
-                manquantes = st["completude"] - st["heures_ray"]
-                st["anomalies"].append({
-                    "type": "rayonnement",
-                    "niveau": "rouge" if manquantes >= 6 else "orange",
-                    "msg": f"Manque rayonnement ({st['heures_ray']}/{st['completude']}h)",
-                })
-            if 0 < st["heures_insolh"] <= st["completude"] - 2:
-                manquantes = st["completude"] - st["heures_insolh"]
-                st["anomalies"].append({
-                    "type": "insolation",
-                    "niveau": "rouge" if manquantes >= 6 else "orange",
-                    "msg": f"Manque insolation ({st['heures_insolh']}/{st['completude']}h)",
-                })
+            capteurs_surveilles = [
+                ("temp",        "Température", st["heures_t"]),
+                ("pluie",       "Pluviomètre", st["heures_rr"]),
+                ("vent",        "Vent",        st["heures_vent"]),
+                ("humidite",    "Humidité",    len(st["vals_u"])),
+                ("pression",    "Pression",    len(st["vals_pmer"])),
+                ("rayonnement", "Rayonnement", st["heures_ray"]),
+                ("insolation",  "Insolation",  st["heures_insolh"]),
+            ]
+            for type_cap, nom_cap, nb_ok in capteurs_surveilles:
+                if 0 < nb_ok <= st["completude"] - 2:
+                    manquantes = st["completude"] - nb_ok
+                    st["anomalies"].append({
+                        "type": type_cap,
+                        "niveau": "rouge" if manquantes >= 6 else "orange",
+                        "msg": f"Manque {nom_cap} ({nb_ok}/{st['completude']}h)",
+                    })
 
         if st["anomalies"]:
             anomalies_globales.append({
