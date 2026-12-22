@@ -2,7 +2,7 @@ name: Bilan Veille (J-1)
 
 on:
   schedule:
-    - cron: "15 * * * *"
+    - cron: "30 * * * *"
   workflow_dispatch:
 
 permissions:
