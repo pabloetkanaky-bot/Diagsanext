@@ -2245,7 +2245,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
       clesOrdonnees.forEach(key => {
         const val = obs[key]; const info = PARAM_INFO_DETAIL[key];
         if (estValeurManquante(val)) {
-             if (['rr_per', 'rr1', 'sss'].includes(key)) html += `<td style="white-space:nowrap;">0 ${info.unit}</td>`;
+             if (['rr_per', 'rr1'].includes(key)) html += `<td style="white-space:nowrap;">0 ${info.unit}</td>`;
              else html += `<td style="color:#64748b; white-space:nowrap;">—</td>`;
         } else {
              let displayVal = info.transform ? info.transform(val) : val; html += `<td style="white-space:nowrap;">${displayVal} ${info.unit || ''}</td>`;
