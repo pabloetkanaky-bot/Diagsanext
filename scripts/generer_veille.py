@@ -11,7 +11,11 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 TZ_PARIS = ZoneInfo("Europe/Paris")
-
+def utc_vers_paris(dt_str):
+    dt = datetime.fromisoformat(dt_str.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(TZ_PARIS)
 API_KEY = os.environ["METEOFRANCE_API_KEY"]
 
 BASE_OBS_URL = "https://public-api.meteofrance.fr/public/DPPaquetObs/v1/paquet/stations/horaire"
@@ -182,7 +186,7 @@ def collecter_obs_24h(heures_utc):
             def noter_capteur(cle):
                 st["h_capteurs"].setdefault(cle, set()).add(cle_heure)
 
-            heure = vtime[11:16]
+            heure = utc_vers_paris(vtime).strftime("%H:%M")
 
             # Température
             t_inst = k_to_c(obs.get("t"))
@@ -560,9 +564,15 @@ def main():
     stations, heures_reussies = collecter_obs_24h(heures_utc)
     liste_stations, anomalies = detecter_anomalies(stations, heures_reussies)
 
+    heures_ref = heures_reussies if heures_reussies else heures_utc
+    p_debut_loc = utc_vers_paris(heures_ref[0]).strftime("%d/%m %Hh")
+    p_fin_loc = utc_vers_paris(heures_ref[-1]).strftime("%d/%m %Hh")
+
     sortie = {
         "date_veille": date_str,
-        "periode_utc": f"{heures_utc[0]} -> {heures_utc[-1]}",
+        "periode_utc": f"{heures_ref[0]} -> {heures_ref[-1]}",
+        "periode_locale": f"{p_debut_loc} → {p_fin_loc}",
+        "nb_heures": len(heures_reussies),
         "genere_le_utc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "nb_stations": len(liste_stations),
         "nb_anomalies": len(anomalies),
