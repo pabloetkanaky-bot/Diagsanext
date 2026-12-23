@@ -2856,7 +2856,7 @@ document.getElementById('blocBtnContacts').style.display = 'none';
 
           const popupHtml = `<div style="font-family:'Inter',sans-serif; font-size:12px;">
               <strong>${nom} (${s.id})</strong>${s.alt != null ? ` — ${s.alt} m` : ''}<br>
-              Complétude : <b>${s.completude}/24h</b><br>
+              Complétude : <b>${s.completude}/${data.nb_heures || 24}h</b><br>
               Tn : <b>${s.tn ?? '—'} °C</b> | Tx : <b>${s.tx ?? '—'} °C</b><br>
               Pluie : <b>${s.pluie ?? '—'} mm</b> | Raf. : <b>${s.raf_max ?? '—'} km/h</b>
               ${popupAnoms}${lienDirect}
@@ -2890,7 +2890,10 @@ document.getElementById('blocBtnContacts').style.display = 'none';
       const sec = getSecteurActif();
       const metaEl = document.getElementById('veilleMetaInfo');
       const genDate = data.genere_le_utc ? new Date(data.genere_le_utc).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
-      metaEl.textContent = `Généré le ${genDate} — Période : ${(data.periode_utc || data.date_veille || '').replace(/T/g, ' ').replace(/Z/g, ' UTC')}`;
+      const nbH = data.nb_heures || 24;
+      const periodeTxt = data.periode_locale
+          || (data.periode_utc || data.date_veille || '').replace(/T/g, ' ').replace(/Z/g, ' UTC');
+      metaEl.textContent = `Généré le ${genDate} — Période : ${periodeTxt} (heure locale)`;
 
       const liste = data.stations.filter(s => sec.stations.includes(String(s.id)));
 
@@ -2976,7 +2979,7 @@ document.getElementById('blocBtnContacts').style.display = 'none';
               manquesHtml = `<div class="veille-manques">${apercu}</div>`;
           }
 
-          const compClass = s.completude <= 18 ? 'cell-fault' : (s.completude < 24 ? 'cell-warn' : 'cell-ok');
+          const compClass = s.completude <= Math.max(1, nbH - 6) ? 'cell-fault' : (s.completude < nbH ? 'cell-warn' : 'cell-ok');
 
           html += `<tr>
               <td style="text-align:left; white-space:normal;">${lienStation}</td>
@@ -2985,7 +2988,7 @@ document.getElementById('blocBtnContacts').style.display = 'none';
               <td>${s.tx !== null && s.tx !== undefined ? s.tx + ' °C' : '—'}</td>
               <td>${s.pluie !== null && s.pluie !== undefined ? s.pluie + ' mm' : '—'}</td>
               <td>${s.raf_max !== null && s.raf_max !== undefined ? s.raf_max + ' km/h' : '—'}</td>
-              <td class="${compClass}">${s.completude}/24h${manquesHtml}</td>
+              <td class="${compClass}">${s.completude}/${nbH}h${manquesHtml}</td>
           </tr>`;
       });
 
