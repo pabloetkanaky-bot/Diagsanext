@@ -144,8 +144,7 @@ def collecter_obs_24h(heures_utc):
 
         if not colonnes_loggees and reader.fieldnames:
             colonnes_loggees = True
-            cols_vent = [c for c in reader.fieldnames if any(k in c.lower() for k in ("f", "raf", "dd", "dxi", "dxy"))]
-            print(f"[INFO] Colonnes vent CSV v2 : {cols_vent}", flush=True)
+            print(f"[INFO] Colonnes CSV v2 ({len(reader.fieldnames)}) : {list(reader.fieldnames)}", flush=True)
 
         for raw_obs in reader:
             obs = {(k.strip().lower() if k else ""): v for k, v in raw_obs.items()}
@@ -160,7 +159,7 @@ def collecter_obs_24h(heures_utc):
             dept = sid[:2]
             lat = to_float(get_col(obs, "lat", "latitude"))
             lon = to_float(get_col(obs, "lon", "longitude"))
-            alt = to_float(get_col(obs, "height", "alti", "altitude", "alt"))
+            alt = to_float(get_col(obs, "height", "alti", "altitude", "alt", "elevation", "z"))
 
             if sid not in stations:
                 stations[sid] = {
@@ -238,7 +237,7 @@ def collecter_obs_24h(heures_utc):
 
             # Vent : 2 valeurs distinctes (vent moyen max 10 min + rafale 3 s OMM)
             vent_moy = ms_to_kmh(get_col(obs, "fxy", "ff"))
-            raf = ms_to_kmh(get_col(obs, "rafper", "fxi3s", "fxi3s_per", "raf_per", "raf10", "fxi"))
+            raf = ms_to_kmh(get_col(obs, "raf", "rafper", "fxi3s", "fxi3s_per", "raf_per", "raf10", "fxi"))
 
             if vent_moy is not None or raf is not None:
                 st["heures_vent"] += 1
@@ -256,11 +255,12 @@ def collecter_obs_24h(heures_utc):
                 st["heures_dd"] += 1
                 noter_capteur("Direction vent")
 
-            # Pluie
+            # Pluie (ignore les micro-valeurs négatives des pluvios à pesée)
             rr = to_float(get_col(obs, "rr1"))
             if rr is not None:
                 st["heures_rr"] += 1
-                st["pluie"] = round(st["pluie"] + rr, 1)
+                if rr > 0:
+                    st["pluie"] = round(st["pluie"] + rr, 1)
 
             # Humidité
             u_val = to_float(get_col(obs, "u"))
