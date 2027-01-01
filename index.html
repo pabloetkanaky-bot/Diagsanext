@@ -389,6 +389,73 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7), 0 2px 6px rgba(0, 0, 0, 0.45); }
       50%      { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0), 0 2px 6px rgba(0, 0, 0, 0.45); }
     }
+
+/* === MODE EXTRÊMES NATIONAUX (TOP 5 FRANCE) === */
+    .ext-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .ext-meta { font-size: 12px; font-weight: 700; color: #1e293b; background: rgba(255,255,255,0.65); padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.8); display: inline-block; margin-top: 4px; }
+    .ext-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .ext-btn { border: none; padding: 8px 12px; border-radius: 8px; font-weight: 800; font-size: 12.5px; color: #fff; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.25); transition: transform 0.15s, opacity 0.15s; width: auto; }
+    .ext-btn:active { transform: scale(0.95); }
+    .ext-btn:disabled { opacity: 0.6; cursor: wait; }
+    .ext-btn-direct { background: #10b981; }
+    .ext-btn-24h { background: #f59e0b; }
+    .ext-btn-refresh { background: #0284c7; }
+    .ext-progress { display: none; margin-bottom: 12px; background: rgba(15, 23, 42, 0.78); color: #f8fafc; padding: 10px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700; }
+    .ext-progress-bg { width: 100%; height: 7px; background: rgba(255,255,255,0.2); border-radius: 999px; margin-top: 6px; overflow: hidden; }
+    .ext-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #10b981); border-radius: 999px; transition: width 0.2s ease; }
+    .ext-error { display: none; background: rgba(254, 226, 226, 0.92); color: #991b1b; border: 1px solid #ef4444; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; font-weight: 700; margin-bottom: 12px; }
+    .ext-filter-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .ext-filter-btn { width: auto; padding: 6px 11px; font-size: 12px; font-weight: 800; border-radius: 8px; border: 1px solid rgba(255,255,255,0.6); background: rgba(255,255,255,0.5); color: #0f172a; cursor: pointer; transition: all 0.15s ease; }
+    .ext-filter-btn:hover { background: rgba(255,255,255,0.85); transform: translateY(-1px); }
+    .ext-filter-btn.active { background: #0056b3; color: #fff; border-color: #0056b3; box-shadow: 0 2px 8px rgba(0,86,179,0.35); }
+    .ext-filter-btn.ef-tx.active { background: #dc2626; border-color: #dc2626; }
+    .ext-filter-btn.ef-tn.active { background: #2563eb; border-color: #2563eb; }
+    .ext-filter-btn.ef-pluie.active { background: #0284c7; border-color: #0284c7; }
+    .ext-filter-btn.ef-vent.active { background: #7c3aed; border-color: #7c3aed; }
+    .ext-filter-btn.ef-neige.active { background: #0891b2; border-color: #0891b2; }
+    .ext-alt-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; padding: 7px 10px; background: rgba(255,255,255,0.35); border-radius: 10px; border: 1px solid rgba(255,255,255,0.55); }
+    .ext-alt-label { font-size: 12px; font-weight: 800; color: #0f172a; margin-right: 2px; }
+    .ext-alt-btn { width: auto; padding: 5px 10px; font-size: 11.5px; font-weight: 800; border-radius: 7px; border: 1px solid rgba(15,23,42,0.18); background: rgba(255,255,255,0.65); color: #1e293b; cursor: pointer; transition: all 0.15s ease; }
+    .ext-alt-btn:hover { background: rgba(255,255,255,0.95); transform: translateY(-1px); }
+    .ext-alt-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; box-shadow: 0 2px 6px rgba(15,118,110,0.35); }
+    .ext-alt-btn.ea-plaine.active { background: #15803d; border-color: #15803d; }
+    .ext-alt-btn.ea-montagne.active { background: #4338ca; border-color: #4338ca; }
+    .ext-alt-btn.ea-haute.active { background: #1e293b; border-color: #1e293b; }
+    #mapExtremesFrance { width: 100%; height: 480px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.55); margin-bottom: 16px; z-index: 1; box-shadow: 0 4px 15px rgba(0,0,0,0.18); }
+    .ext-pin { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid #fff; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 12px; box-shadow: 0 3px 8px rgba(0,0,0,0.45); position: relative; text-shadow: 0 1px 2px rgba(0,0,0,0.7); }
+    .ext-pin .ext-pin-rank { position: absolute; top: -6px; right: -6px; background: #0f172a; color: #fff; font-size: 9px; font-weight: 800; width: 15px; height: 15px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff; }
+    .ext-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    .ext-card { background: rgba(255,255,255,0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 12px; border: 1px solid rgba(255,255,255,0.75); box-shadow: 0 4px 14px rgba(0,0,0,0.12); overflow: hidden; }
+    .ext-card-hdr { padding: 10px 12px; color: #fff; font-weight: 800; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; }
+    .ext-card-hdr small { font-weight: 600; opacity: 0.92; font-size: 11px; }
+    .ext-hdr-tx { background: linear-gradient(135deg, #dc2626, #f97316); }
+    .ext-hdr-tn { background: linear-gradient(135deg, #1d4ed8, #3b82f6); }
+    .ext-hdr-pluie { background: linear-gradient(135deg, #0369a1, #0ea5e9); }
+    .ext-hdr-vent { background: linear-gradient(135deg, #6d28d9, #8b5cf6); }
+    .ext-hdr-neige { background: linear-gradient(135deg, #0e7490, #06b6d4); }
+    .ext-list { list-style: none; margin: 0; padding: 6px 8px; }
+    .ext-item { display: flex; align-items: center; gap: 9px; padding: 7px 6px; border-bottom: 1px solid rgba(148,163,184,0.28); cursor: pointer; border-radius: 7px; transition: background 0.15s; }
+    .ext-item:last-child { border-bottom: none; }
+    .ext-item:hover { background: rgba(0,86,179,0.10); }
+    .ext-rank { width: 23px; height: 23px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11.5px; flex-shrink: 0; background: #e2e8f0; color: #334155; }
+    .ext-rank-1 { background: #fbbf24; color: #78350f; }
+    .ext-rank-2 { background: #cbd5e1; color: #1e293b; }
+    .ext-rank-3 { background: #fdba74; color: #7c2d12; }
+    .ext-st-info { flex: 1; min-width: 0; }
+    .ext-st-name { font-weight: 800; font-size: 12.5px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ext-st-sub { font-size: 10.5px; font-weight: 600; color: #475569; margin-top: 2px; }
+    .ext-st-val { font-weight: 900; font-size: 14.5px; white-space: nowrap; text-align: right; }
+    .ext-val-tx { color: #dc2626; }
+    .ext-val-tn { color: #1d4ed8; }
+    .ext-val-pluie { color: #0369a1; }
+    .ext-val-vent { color: #6d28d9; }
+    .ext-val-neige { color: #0e7490; }
+    .ext-empty { padding: 16px 10px; text-align: center; font-size: 12px; font-weight: 600; color: #475569; font-style: italic; }
+    @media (max-width: 768px) {
+      #mapExtremesFrance { height: 60vh; min-height: 350px; }
+      .ext-filter-btn { padding: 5px 8px; font-size: 10.5px; }
+      .ext-grid { grid-template-columns: 1fr; gap: 10px; }
+    }
   </style>
 </head>
 <body class="bg-sunny">
@@ -403,6 +470,7 @@
   </div>
 <div class="header-actions">
     <button class="btn-toggle-app" style="background: #6366f1;" onclick="ouvrirModaleSecteur(true)" title="Changer de secteur">🗺️ Secteur</button>
+    <button id="btnBasculerExtremes" class="btn-toggle-app" style="background: #0284c7;" onclick="basculerExtremes()" title="Top 5 des extrêmes nationaux (Métropole)">🇫🇷 Top 5</button>
     <button id="btnBasculerVeille" class="btn-toggle-app" style="background: #f59e0b;" onclick="basculerVeille()">📊 Veille</button>
     <button id="btnBasculerTerrain" class="btn-toggle-app" onclick="basculerMode()">Mode Terrain 📍</button>
   </div>
@@ -470,7 +538,7 @@
       <div><span style="background:#b45309;"></span> &lt; 30%</div><div><span style="background:#f59e0b;"></span> 30 à 50%</div><div><span style="background:#fcd34d;"></span> 50 à 70%</div><div><span style="background:#38bdf8;"></span> 70 à 90%</div><div><span style="background:#1e3a8a;"></span> 90 à 99%</div><div><span style="background:#000000;"></span> 100% (Saturé)</div>
     </div>
     <div class="legende-container" id="legendeVent" style="display:none;">
-      <div class="legende-titre">Échelle du vent (Rafales)</div>
+      <div class="legende-titre">Échelle du vent (Rafales 3s)</div>
       <div><span style="background:#bfdbfe;"></span> &lt; 15 km/h</div><div><span style="background:#60a5fa;"></span> 15 à 30 km/h</div><div><span style="background:#3b82f6;"></span> 30 à 50 km/h</div><div><span style="background:#1d4ed8;"></span> 50 à 70 km/h</div><div><span style="background:#1e3a8a;"></span> 70 à 90 km/h</div><div><span style="background:#020617;"></span> &gt; 90 km/h</div>
     </div>
     <div class="legende-container" id="legendeVisibilite" style="display:none;">
@@ -517,6 +585,73 @@
     </button>
   </div>
 
+  <!-- ZONE EXTRÊMES NATIONAUX (Top 5 Métropole 24h / Direct) -->
+  <div id="zoneExtremes" class="card" style="display:none;">
+    <div class="ext-top-bar">
+      <div>
+        <h2 id="extTitreCarte" style="margin:0;">🇫🇷 Top 5 Extrêmes Nationaux (24h)</h2>
+        <div id="extMetaInfo" class="ext-meta">France métropolitaine uniquement (hors DOM-TOM)</div>
+      </div>
+      <div class="ext-actions">
+        <button id="btnExtMode" class="ext-btn ext-btn-direct" onclick="basculerModeExtremesDirect()" title="Basculer 24h / Direct temps réel">⚡ Direct</button>
+        <button id="btnExtRefresh" class="ext-btn ext-btn-refresh" onclick="chargerExtremesNationaux(true)" title="Forcer l'actualisation">🔄 Actualiser</button>
+      </div>
+    </div>
+
+    <div id="extErrorBox" class="ext-error"></div>
+    <div id="extProgressWrap" class="ext-progress">
+      <div id="extProgressLabel">Chargement des données nationales…</div>
+      <div class="ext-progress-bg"><div id="extProgressFill" class="ext-progress-fill"></div></div>
+    </div>
+
+    <div class="ext-filter-bar">
+      <button class="ext-filter-btn active" id="ef-all" onclick="changerFiltreExtremes('all')">🇫🇷 Tous</button>
+      <button class="ext-filter-btn ef-tx" id="ef-tx" onclick="changerFiltreExtremes('tx')">🥵 Chaud</button>
+      <button class="ext-filter-btn ef-tn" id="ef-tn" onclick="changerFiltreExtremes('tn')">🥶 Froid</button>
+      <button class="ext-filter-btn ef-pluie" id="ef-pluie" onclick="changerFiltreExtremes('pluie')">🌧️ Pluie</button>
+      <button class="ext-filter-btn ef-vent" id="ef-vent" onclick="changerFiltreExtremes('vent')">💨 Rafales 3s</button>
+      <button class="ext-filter-btn ef-neige" id="ef-neige" onclick="changerFiltreExtremes('neige')">❄️ Neige</button>
+      <button class="ext-filter-btn" style="margin-left:auto;" onclick="recentrerCarteExtremes()" title="Recentrer sur la France">🎯 France</button>
+    </div>
+
+    <div class="ext-alt-bar">
+      <span class="ext-alt-label">⛰️ Altitude :</span>
+      <button class="ext-alt-btn active" id="ea-all" onclick="changerModeAltitudeExtremes('all')">🇫🇷 Toutes</button>
+      <button class="ext-alt-btn ea-plaine" id="ea-plaine" onclick="changerModeAltitudeExtremes('plaine')">🌾 Plaine (&lt; 800 m)</button>
+      <button class="ext-alt-btn ea-montagne" id="ea-montagne" onclick="changerModeAltitudeExtremes('montagne')">🏔️ Montagne (≥ 800 m)</button>
+      <button class="ext-alt-btn ea-haute" id="ea-haute" onclick="changerModeAltitudeExtremes('haute')">⛰️ Haute mont. (≥ 1500 m)</button>
+    </div>
+
+    <div id="mapExtremesFrance"></div>
+
+    <div class="ext-grid">
+      <div class="ext-card">
+        <div class="ext-card-hdr ext-hdr-tx"><span>🥵 Top 5 — Plus chaudes</span><small id="ext-sub-tx">Tx 24h</small></div>
+        <ul class="ext-list" id="ext-list-tx"><li class="ext-empty">Chargement…</li></ul>
+      </div>
+      <div class="ext-card">
+        <div class="ext-card-hdr ext-hdr-tn"><span>🥶 Top 5 — Plus froides</span><small id="ext-sub-tn">Tn 24h</small></div>
+        <ul class="ext-list" id="ext-list-tn"><li class="ext-empty">Chargement…</li></ul>
+      </div>
+      <div class="ext-card">
+        <div class="ext-card-hdr ext-hdr-pluie"><span>🌧️ Top 5 — Pluie</span><small id="ext-sub-pluie">Cumul 24h</small></div>
+        <ul class="ext-list" id="ext-list-pluie"><li class="ext-empty">Chargement…</li></ul>
+      </div>
+      <div class="ext-card">
+        <div class="ext-card-hdr ext-hdr-vent"><span>💨 Top 5 — Rafales 3s</span><small id="ext-sub-vent">Max 24h (OMM)</small></div>
+        <ul class="ext-list" id="ext-list-vent"><li class="ext-empty">Chargement…</li></ul>
+      </div>
+      <div class="ext-card">
+        <div class="ext-card-hdr ext-hdr-neige"><span>❄️ Top 5 — Neige au sol</span><small id="ext-sub-neige">Hauteur max 24h</small></div>
+        <ul class="ext-list" id="ext-list-neige"><li class="ext-empty">Chargement…</li></ul>
+      </div>
+    </div>
+
+    <div style="font-size:11px; color:#334155; font-weight:700; margin-top:12px; text-align:center;">
+      Source : API Open Data Météo-France (DPPaquetObs v2 &amp; DPClim) — Métropole uniquement (dép. 01 à 95, Corse incluse). Rafales 3 s (OMM) · Neige : hauteur totale au sol (sss).
+    </div>
+  </div>
+
    <!-- ZONE VEILLE (Bilan 24h) -->
   <div id="zoneVeille" class="card" style="display:none;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
@@ -544,7 +679,7 @@
       <button class="btn-toggle-map" id="btnVMapTn" onclick="changerModeCarteVeille('tn')">🥶 Tn (Min)</button>
       <button class="btn-toggle-map" id="btnVMapTx" onclick="changerModeCarteVeille('tx')">🥵 Tx (Max)</button>
       <button class="btn-toggle-map" id="btnVMapPluie" onclick="changerModeCarteVeille('pluie')">🌧️ Cumul Pluie</button>
-      <button class="btn-toggle-map" id="btnVMapVent" onclick="changerModeCarteVeille('vent')">💨 Rafale Max</button>
+      <button class="btn-toggle-map" id="btnVMapVent" onclick="changerModeCarteVeille('vent')">💨 Rafale 3s Max</button>
     </div>
 
     <div id="mapVeille" style="height: 450px; width: 100%; border-radius: 12px; border: 2px solid rgba(255,255,255,0.5); margin-bottom: 15px; z-index: 1; box-shadow: 0 4px 15px rgba(0,0,0,0.15);"></div>
@@ -706,10 +841,10 @@
     etat_sol:        { label: "État du sol",   unit: "",     group: "Humidité & précipitations" },
     sss:             { label: "Neige fraîche", unit: "cm",   group: "Humidité & précipitations" },
     dd:              { label: "Dir. Vent",       unit: "°",    group: "Vent" },
-    ff:              { label: "Vent moyen",         unit: "km/h", transform: msToKmh, group: "Vent" },
-    ddraf10:         { label: "Dir. Rafales",    unit: "°",   group: "Vent" },
-    raf10:           { label: "Rafale max (10 min)",             unit: "km/h", transform: msToKmh, group: "Vent" },
-    rafper:          { label: "Rafale max (1h)",                 unit: "km/h", transform: msToKmh, group: "Vent" },
+    ff:              { label: "Vent moyen (10 min)", unit: "km/h", transform: msToKmh, group: "Vent" },
+    ddraf10:         { label: "Dir. Rafales 3s", unit: "°",    group: "Vent" },
+    raf10:           { label: "Rafale 3s (10 min)",  unit: "km/h", transform: msToKmh, group: "Vent" },
+    rafper:          { label: "Rafale 3s (6 min)",   unit: "km/h", transform: msToKmh, group: "Vent" },
     insolh:          { label: "Insolation",      unit: "min", group: "Autres paramètres" },
     ray_glo01:       { label: "Rayonnement",     unit: "J/cm²", group: "Autres paramètres" },
     pres:            { label: "Pression stat.",        unit: "hPa", transform: paToHpa, group: "Autres paramètres" },
@@ -726,7 +861,7 @@
     { key: "dd",        label: "Dir. Vent",    format: v => v + "°" },
     { key: "ff",        label: "Vent",         format: v => msToKmh(v) + " km/h" },
     { key: "ddraf10",   label: "Dir. Raf.",    format: v => v + "°" },
-    { key: "raf10",     label: "Rafales",      format: v => msToKmh(v) + " km/h" },
+    { key: "raf10",     label: "Rafales 3s",   format: v => msToKmh(v) + " km/h" },
     { key: "rr_per",    label: "Pluie",        format: v => v + " mm" },
     { key: "pres",      label: "Pression",     format: v => paToHpa(v) + " hPa" }
   ];
@@ -843,6 +978,9 @@
     window.stationsMetaCache = {};
 if (window.modeActuel === 'veille') {
   window.basculerVeille();
+}
+if (window.modeActuel === 'extremes') {
+  window.basculerExtremes();
 }
     appliquerInterfaceSecteur();
     lancerAppliApresChoixSecteur();
@@ -1158,16 +1296,19 @@ window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
     for (let k of keys) { if (obj[k] !== undefined && obj[k] !== null && obj[k] !== "") return obj[k]; } return undefined;
   }
 
-  function normaliserObs(obs) {
+  function normaliserObs(obs, isHoraire = false) {
     if (!obs) return;
     if (estValeurManquante(obs.vv)) obs.vv = extractVal(obs, ['v', 'visibilite']);
     if (estValeurManquante(obs.n)) obs.n = extractVal(obs, ['nn', 'nt', 'neb']);
     if (estValeurManquante(obs.ww)) obs.ww = extractVal(obs, ['w', 'temps_present']);
     let hbas_val = extractVal(obs, ['hbas', 'h_bas', 'hc1', 'h_nuage1', 'hnuage1', 'h1', 'hauteur_nuage1', 'hbas1']);
     if (!estValeurManquante(hbas_val)) obs.hbas = hbas_val;
-    let raf10 = extractVal(obs, ['raf10', 'fxi10', 'fxi', 'raf', 'rafper', 'fxy']);
+    // Rafales 3 s (norme OMM / API v2) : on exclut strictement fxy/dxy (vent moyen max)
+    let rafper = extractVal(obs, ['rafper', 'fxi3s', 'fxi3s_per', 'raf_per', 'fxi']);
+    if (!estValeurManquante(rafper)) obs.rafper = rafper;
+    let raf10 = extractVal(obs, isHoraire ? ['raf10', 'fxi10_3s', 'fxi3s_10', 'fxi10'] : ['raf10', 'fxi10_3s', 'fxi3s_10', 'fxi10', 'raf']);
     if (!estValeurManquante(raf10)) obs.raf10 = raf10;
-    let ddraf10 = extractVal(obs, ['ddraf10', 'dxi10', 'dxi', 'ddraf', 'dir_raf', 'dxy']);
+    let ddraf10 = extractVal(obs, ['ddraf10', 'dxi3s', 'dxi10', 'dxi', 'ddraf', 'dir_raf']);
     if (!estValeurManquante(ddraf10)) obs.ddraf10 = ddraf10;
     if (!obs.validity_time) obs.validity_time = extractVal(obs, ['dh_utc', 'date', 'reference_time', 'insert_time']);
   }
@@ -1214,7 +1355,7 @@ window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
   }
 
  function lancerAppliApresChoixSecteur() {
-    const cacheStockeInitial = localStorage.getItem(`meteo_cache_${window.secteurActif}_final`);
+    const cacheStockeInitial = localStorage.getItem(`meteo_cache_${window.secteurActif}_v2`);
     if (cacheStockeInitial) {
       try {
         JSON.parse(cacheStockeInitial).forEach(item => {
@@ -1368,7 +1509,8 @@ window.ouvrirModaleSecteur = function(afficherAnnuler = false) {
 
       let vent_spd = m.wind?.speed_kph != null ? Math.round(m.wind.speed_kph) : (m.wind?.speed_kts != null ? Math.round(m.wind.speed_kts * 1.852) : null);
       let vent_dir = m.wind?.degrees != null ? m.wind.degrees : null;
-      let vent_str = (vent_spd !== null && vent_dir !== null) ? `${vent_dir}° à ${vent_spd}km/h` : 'Calme';
+      let vent_gst = m.wind?.gust_kph != null ? Math.round(m.wind.gust_kph) : (m.wind?.gust_kts != null ? Math.round(m.wind.gust_kts * 1.852) : null);
+      let vent_str = (vent_spd !== null && vent_dir !== null) ? `${vent_dir}° à ${vent_spd}km/h${vent_gst !== null ? ` (raf. 3s ${vent_gst}km/h)` : ''}` : 'Calme';
       let vis_str = vv_api !== null ? (vv_api >= 9999 ? '>10km' : `${vv_api}m`) : 'N/D';
       let cond_str = conditionsStr.length > 0 ? ` | Temps: ${conditionsStr.join(", ")}` : '';
 let nuages_str = cloudsStr.length > 0 ? cloudsStr.join(", ") : (n === 0 ? "Clair/CAVOK" : "Non signalé");
@@ -1411,7 +1553,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
     for (let decalageMin = 0; decalageMin <= 24; decalageMin += 6) {
       const dateStr = new Date(arrondir6min(Date.now()).getTime() - decalageMin * 60000).toISOString().replace(/\.\d{3}Z$/, "Z");
       try {
-        const urlJson = urlProxy("/public/DPPaquetObs/v1/paquet/stations/infrahoraire-6m", { date: dateStr, format: "json" });
+        const urlJson = urlProxy("/public/DPPaquetObs/v2/paquet/stations/infrahoraire-6m", { date: dateStr, format: "json" });
         const resJson = await fetch(urlJson, { headers: { "apikey": cleApi } });
         if (resJson.status === 401) throw new Error("401");
         if (resJson.ok) {
@@ -1478,7 +1620,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
     window.marqueursLeaflet = {}; setTimeout(() => window.carteReseau.invalidateSize(), 100);
     chargerEtatRadars();
 
-    const cacheKey = `meteo_cache_${window.secteurActif}_final`; const cacheTimeKey = `meteo_cache_time_${window.secteurActif}_final`; const maintenantMs = Date.now();
+    const cacheKey = `meteo_cache_${window.secteurActif}_v2`; const cacheTimeKey = `meteo_cache_time_${window.secteurActif}_v2`; const maintenantMs = Date.now();
 
     if (!forcerRafraichissement && localStorage.getItem(cacheKey) && (maintenantMs - parseInt(localStorage.getItem(cacheTimeKey)) < 15 * 60 * 1000)) {
       JSON.parse(localStorage.getItem(cacheKey)).forEach(item => {
@@ -1564,7 +1706,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
       }
 
       const stationsManquantesOuSuspectes = [];
-      const EXCLUSIONS_VOLATILES = ['rr_per', 'rr1', 'sss', 'raf10', 'ddraf10', 'n', 'ww', 'tend24', 'hbas', 'nuages_metar', 'metar_decode', 'metar_brut'];
+      const EXCLUSIONS_VOLATILES = ['rr_per', 'rr1', 'sss', 'raf10', 'rafper', 'ddraf10', 'n', 'ww', 'tend24', 'hbas', 'nuages_metar', 'metar_decode', 'metar_brut'];
 
       stationsUniques.forEach(st => {
         let c = paquet[st.id] || (st.numer_sta ? paquet[st.numer_sta] : null) || (st.num_poste ? paquet[st.num_poste] : null);
@@ -1674,7 +1816,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
         baseline = nouvelleBaseline;
     }
     
-    const EXCLUSIONS_VOLATILES = ['rr_per', 'rr1', 'sss', 'raf10', 'ddraf10', 'n', 'ww', 'tend24', 'hbas', 'nuages_metar', 'metar_decode', 'metar_brut'];
+    const EXCLUSIONS_VOLATILES = ['rr_per', 'rr1', 'sss', 'raf10', 'rafper', 'ddraf10', 'n', 'ww', 'tend24', 'hbas', 'nuages_metar', 'metar_decode', 'metar_brut'];
     let capteursPerdus = baseline.filter(c => !capteursActuels.includes(c) && !EXCLUSIONS_VOLATILES.includes(c));
     let aUnDefautCritique = isOffline ? true : estValeurManquante(obs.t);
     let statut = isOffline ? "fault" : (aUnDefautCritique ? "fault" : (capteursPerdus.length > 0 ? "warn" : "ok"));
@@ -1728,7 +1870,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
             trHtml += `<td class="cell-na">—</td>`;
         } else {
             let valeur = obs[p.key];
-            if (p.key === 'rr_per' && estValeurManquante(valeur)) valeur = 0;
+            if (p.key === 'rr_per' && estValeurManquante(valeur)) valeur = 0; if (p.key === 'raf10' && estValeurManquante(valeur) && !estValeurManquante(obs.rafper)) valeur = obs.rafper;
             let estEnPanne = capteursPerdus.includes(p.key) || (p.key === 'pres' && capteursPerdus.includes('pmer'));
             
             if (estEnPanne) {
@@ -1769,7 +1911,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
               baseline = nouvelleBaseline;
           }
 
-          const EXCLUSIONS_VOLATILES = ['rr_per', 'rr1', 'sss', 'raf10', 'ddraf10', 'n', 'ww', 'tend24', 'hbas', 'nuages_metar', 'metar_decode', 'metar_brut'];
+          const EXCLUSIONS_VOLATILES = ['rr_per', 'rr1', 'sss', 'raf10', 'rafper', 'ddraf10', 'n', 'ww', 'tend24', 'hbas', 'nuages_metar', 'metar_decode', 'metar_brut'];
           let capteursPerdus = baseline.filter(c => !capteursActuels.includes(c) && !EXCLUSIONS_VOLATILES.includes(c));
           let aUnDefautCritique = isOffline ? true : estValeurManquante(obs.t);
           
@@ -1818,7 +1960,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
                       trHtml += `<td class="cell-na">—</td>`; 
                   } else {
                       let valeur = obs[p.key];
-                      if (p.key === 'rr_per' && estValeurManquante(valeur)) valeur = 0;
+                      if (p.key === 'rr_per' && estValeurManquante(valeur)) valeur = 0; if (p.key === 'raf10' && estValeurManquante(valeur) && !estValeurManquante(obs.rafper)) valeur = obs.rafper;
                       let estEnPanne = capteursPerdus.includes(p.key) || (p.key === 'pres' && capteursPerdus.includes('pmer'));
                       
                       if (estEnPanne) {
@@ -1972,6 +2114,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
       if (!obsMerged && window.actuelleStationOmm) { obsMerged = await fetchLatestObsExact(window.actuelleStationOmm, cleApi); }
       if (!obsMerged) obsMerged = window.stationsCache[window.actuelleStationId];
       if (!obsMerged) { document.getElementById("contenuObs").innerHTML = `<p class="error">Aucune donnée trouvée.</p>`; return; }
+      normaliserObs(obsMerged, false);
 
       let icao = getIcao(window.actuelleStationNom);
       if (icao && cleCheckWX) {
@@ -2039,18 +2182,20 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
           let tn = Infinity, tx = -Infinity, ventMax = -Infinity, cumulPluie = 0; let hTn = "", hTx = "", hVent = "";
 
           for (let date of horodatages) {
-              let url = urlProxy("/public/DPObs/v1/station/horaire", { id_station: stationId, date: date, format: "json" });
+              let url = urlProxy("/public/DPObs/v2/station/horaire", { id_station: stationId, date: date, format: "json" });
               try {
                   let r = await fetch(url, { headers: { "apikey": cleApi } });
                   if (r.ok) {
                       let data = await r.json(); let obsData = Array.isArray(data) ? data[0] : data;
                       if (obsData && obsData.validity_time) {
+                          normaliserObs(obsData, true);
                           let heureStr = new Date(obsData.validity_time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                           let tempMax = !estValeurManquante(obsData.tx1) ? obsData.tx1 : (!estValeurManquante(obsData.t) ? obsData.t : null);
                           if (tempMax !== null && tempMax > tx) { tx = tempMax; hTx = heureStr; }
                           let tempMin = !estValeurManquante(obsData.tn1) ? obsData.tn1 : (!estValeurManquante(obsData.t) ? obsData.t : null);
                           if (tempMin !== null && tempMin < tn) { tn = tempMin; hTn = heureStr; }
-                          let raf = !estValeurManquante(obsData.fxy) ? obsData.fxy : (!estValeurManquante(obsData.rafper) ? obsData.rafper : null);
+                          let ventInfo = extExtraireVent(obsData, true);
+                          let raf = ventInfo.raf3sMs !== null ? ventInfo.raf3sMs : (ventInfo.fxyMs !== null ? ventInfo.fxyMs : null);
                           if (raf !== null && raf > ventMax) { ventMax = raf; hVent = heureStr; }
                           if (!estValeurManquante(obsData.rr1)) cumulPluie += parseFloat(obsData.rr1);
                       }
@@ -2072,7 +2217,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
       if (extremes.tn !== Infinity && extremes.tn !== null) html += `<div style="flex:1; min-width: 100px; background: rgba(255,255,255,0.4); padding: 12px 8px; border-radius: 8px; text-align: center; border: 1px solid rgba(255,255,255,0.4);">
           <span style="font-size:11px; font-weight:800;">Min Temp. (Jour)</span><br><span style="font-size:18px; font-weight:900; color:#2563eb;">${kelvinToCelsius(extremes.tn)} °C</span><br><span style="font-size:11px;">vers ${extremes.hTn}</span></div>`;
       if (extremes.ventMax !== null) html += `<div style="flex:1; min-width: 100px; background: rgba(255,255,255,0.4); padding: 12px 8px; border-radius: 8px; text-align: center; border: 1px solid rgba(255,255,255,0.4);">
-          <span style="font-size:11px; font-weight:800;">Rafale Max (Jour)</span><br><span style="font-size:18px; font-weight:900; color:#7c3aed;">${msToKmh(extremes.ventMax)} km/h</span><br><span style="font-size:11px;">vers ${extremes.hVent}</span></div>`;
+          <span style="font-size:11px; font-weight:800;">Rafale 3s Max (Jour)</span><br><span style="font-size:18px; font-weight:900; color:#7c3aed;">${msToKmh(extremes.ventMax)} km/h</span><br><span style="font-size:11px;">vers ${extremes.hVent}</span></div>`;
       if (extremes.cumulPluie > 0) html += `<div style="flex:1; min-width: 100px; background: rgba(255,255,255,0.4); padding: 12px 8px; border-radius: 8px; text-align: center; border: 1px solid rgba(255,255,255,0.4);">
           <span style="font-size:11px; font-weight:800;">Pluie (Jour)</span><br><span style="font-size:18px; font-weight:900; color:#0284c7;">${extremes.cumulPluie.toFixed(1)} mm</span><br><span style="font-size:11px;">Cumul depuis 00:00</span></div>`;
       html += `</div>`;
@@ -2097,10 +2242,10 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
 
       const resultats = [];
       for (let date of horodatages) {
-          let url = urlProxy("/public/DPObs/v1/station/horaire", { id_station: window.actuelleStationId, date: date, format: "json" });
+          let url = urlProxy("/public/DPObs/v2/station/horaire", { id_station: window.actuelleStationId, date: date, format: "json" });
           try {
               let r = await fetch(url, { headers: { "apikey": cleApi } });
-              if (r.ok) { let d = await r.json(); let o = Array.isArray(d) ? d[0] : d; if (o && o.validity_time) { normaliserObs(o); resultats.push(o); } }
+              if (r.ok) { let d = await r.json(); let o = Array.isArray(d) ? d[0] : d; if (o && o.validity_time) { normaliserObs(o, true); resultats.push(o); } }
           } catch(e) {}
           await new Promise(r => setTimeout(r, 60)); 
       }
@@ -2229,7 +2374,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
     const clesOrdonnees = Object.keys(PARAM_INFO_DETAIL).filter(k => capteursPresents.has(k) && !clesExcluesHistorique.includes(k));
 
     let html = `<div class="table-responsive"><table><thead><tr><th style="white-space:nowrap;">Heure</th>`;
-    clesOrdonnees.forEach(key => { html += `<th style="white-space:nowrap;">${PARAM_INFO_DETAIL[key].label}</th>`; });
+    clesOrdonnees.forEach(key => { const colLabel = (key === 'rafper' && !isInfrahoraire) ? 'Rafale 3s (1h)' : PARAM_INFO_DETAIL[key].label; html += `<th style="white-space:nowrap;">${colLabel}</th>`; });
     html += `</tr></thead><tbody>`;
 
     resultats.sort((a, b) => new Date(b.validity_time) - new Date(a.validity_time));
@@ -2352,6 +2497,7 @@ let metar_decode = `[${flight_category}] Vent: ${vent_str} | Vis: ${vis_str} | N
           window.arreterGeolocalisation();
           
           document.getElementById('zoneTerrain').style.display = 'none';
+          document.getElementById('blocBtnContacts').style.display = 'block';
           if (document.getElementById('apikey').value.trim() !== '') { document.getElementById('zoneReseau').style.display = 'block'; } 
           else { document.getElementById('configCard').style.display = 'block'; }
           mettreAJourFondEcran();
@@ -2704,6 +2850,7 @@ window.veilleTriCol = 'anomalies';
           btnVeille.innerHTML = '📊 Veille';
           btnVeille.style.background = '#f59e0b';
           window.modeActuel = 'supervision';
+          document.getElementById('blocBtnContacts').style.display = 'block';
           if (document.getElementById('apikey').value.trim() !== '') {
               document.getElementById('zoneReseau').style.display = 'block';
               setTimeout(() => { if (window.carteReseau) window.carteReseau.invalidateSize(); }, 100);
@@ -2721,6 +2868,7 @@ window.veilleTriCol = 'anomalies';
           if (btnT) { btnT.innerHTML = 'Mode Terrain 📍'; btnT.classList.remove('mode-supervision'); }
       }
 
+      if (window.modeActuel === 'extremes') { fermerVueExtremesUI(); }
       window.modeActuel = 'veille';
       document.getElementById('configCard').style.display = 'none';
       document.getElementById('zoneReseau').style.display = 'none';
@@ -2738,6 +2886,7 @@ document.getElementById('blocBtnContacts').style.display = 'none';
 
   const _basculerModeOriginal = window.basculerMode;
   window.basculerMode = function() {
+      if (window.modeActuel === 'extremes') { fermerVueExtremesUI(); window.modeActuel = 'supervision'; }
       const zoneVeille = document.getElementById('zoneVeille');
       if (zoneVeille && zoneVeille.style.display === 'block') {
           zoneVeille.style.display = 'none';
@@ -2858,7 +3007,7 @@ document.getElementById('blocBtnContacts').style.display = 'none';
               <strong>${nom} (${s.id})</strong>${s.alt != null ? ` — ${s.alt} m` : ''}<br>
               Complétude : <b>${s.completude}/${data.nb_heures || 24}h</b><br>
               Tn : <b>${s.tn ?? '—'} °C</b> | Tx : <b>${s.tx ?? '—'} °C</b><br>
-              Pluie : <b>${s.pluie ?? '—'} mm</b> | Raf. : <b>${s.raf_max ?? '—'} km/h</b>
+              Pluie : <b>${s.pluie ?? '—'} mm</b> | Raf. 3s : <b>${s.raf_max ?? '—'} km/h</b>
               ${popupAnoms}${lienDirect}
           </div>`;
 
@@ -2951,7 +3100,7 @@ document.getElementById('blocBtnContacts').style.display = 'none';
           ${thClick('tn', 'Tn')}
           ${thClick('tx', 'Tx')}
           ${thClick('pluie', 'Pluie')}
-          ${thClick('raf_max', 'Raf. max')}
+          ${thClick('raf_max', 'Raf. 3s max')}
           ${thClick('completude', 'Complétude')}
       </tr></thead><tbody>`;
 
@@ -2995,6 +3144,971 @@ document.getElementById('blocBtnContacts').style.display = 'none';
       html += `</tbody></table>`;
       document.getElementById('contenuVeille').innerHTML = html;
   }
+
+  // ==========================================================
+  // FONCTIONS MODE EXTRÊMES NATIONAUX (TOP 5 MÉTROPOLE 24H / DIRECT + MONTAGNE)
+  // ==========================================================
+  const EXT_CATEGORIES = {
+    tx:    { key: 'tx',    emoji: '🥵', label: 'Chaud',      color: '#dc2626', unit: '°C',   cls: 'ext-val-tx' },
+    tn:    { key: 'tn',    emoji: '🥶', label: 'Froid',      color: '#2563eb', unit: '°C',   cls: 'ext-val-tn' },
+    pluie: { key: 'pluie', emoji: '🌧️', label: 'Pluie',      color: '#0284c7', unit: 'mm',   cls: 'ext-val-pluie' },
+    vent:  { key: 'vent',  emoji: '💨', label: 'Rafales 3s', color: '#7c3aed', unit: 'km/h', cls: 'ext-val-vent' },
+    neige: { key: 'neige', emoji: '❄️', label: 'Neige',      color: '#0891b2', unit: 'cm',   cls: 'ext-val-neige' }
+  };
+
+  // Départements métropolitains possédant au moins un relief >= 800 m
+  const EXT_DEPTS_MONTAGNE = new Set([
+    "01","03","04","05","06","07","09","11","12","13","15","19","20","2A","2B",
+    "23","25","26","30","31","34","38","39","42","43","48","57","58","63","64",
+    "65","66","67","68","69","70","71","73","74","81","83","84","88","90"
+  ]);
+
+  const EXT_NOMS_DEPTS = {
+    "01":"Ain","02":"Aisne","03":"Allier","04":"Alpes-de-Haute-Provence","05":"Hautes-Alpes","06":"Alpes-Maritimes",
+    "07":"Ardèche","08":"Ardennes","09":"Ariège","10":"Aube","11":"Aude","12":"Aveyron","13":"Bouches-du-Rhône",
+    "14":"Calvados","15":"Cantal","16":"Charente","17":"Charente-Maritime","18":"Cher","19":"Corrèze","20":"Corse",
+    "2A":"Corse-du-Sud","2B":"Haute-Corse","21":"Côte-d'Or","22":"Côtes-d'Armor","23":"Creuse","24":"Dordogne",
+    "25":"Doubs","26":"Drôme","27":"Eure","28":"Eure-et-Loir","29":"Finistère","30":"Gard","31":"Haute-Garonne",
+    "32":"Gers","33":"Gironde","34":"Hérault","35":"Ille-et-Vilaine","36":"Indre","37":"Indre-et-Loire","38":"Isère",
+    "39":"Jura","40":"Landes","41":"Loir-et-Cher","42":"Loire","43":"Haute-Loire","44":"Loire-Atlantique","45":"Loiret",
+    "46":"Lot","47":"Lot-et-Garonne","48":"Lozère","49":"Maine-et-Loire","50":"Manche","51":"Marne","52":"Haute-Marne",
+    "53":"Mayenne","54":"Meurthe-et-Moselle","55":"Meuse","56":"Morbihan","57":"Moselle","58":"Nièvre","59":"Nord",
+    "60":"Oise","61":"Orne","62":"Pas-de-Calais","63":"Puy-de-Dôme","64":"Pyrénées-Atlantiques","65":"Hautes-Pyrénées",
+    "66":"Pyrénées-Orientales","67":"Bas-Rhin","68":"Haut-Rhin","69":"Rhône","70":"Haute-Saône","71":"Saône-et-Loire",
+    "72":"Sarthe","73":"Savoie","74":"Haute-Savoie","75":"Paris","76":"Seine-Maritime","77":"Seine-et-Marne",
+    "78":"Yvelines","79":"Deux-Sèvres","80":"Somme","81":"Tarn","82":"Tarn-et-Garonne","83":"Var","84":"Vaucluse",
+    "85":"Vendée","86":"Vienne","87":"Haute-Vienne","88":"Vosges","89":"Yonne","90":"Territoire de Belfort",
+    "91":"Essonne","92":"Hauts-de-Seine","93":"Seine-Saint-Denis","94":"Val-de-Marne","95":"Val-d'Oise"
+  };
+
+  window.extModeSousPage = '24h';     // '24h' | 'direct'
+  window.extFiltreCarte = 'all';      // 'all' | 'tx' | 'tn' | 'pluie' | 'vent' | 'neige'
+  window.extModeAltitude = 'all';     // 'all' | 'plaine' | 'montagne' | 'haute'
+  window.extDatasetBrut = null;       // Toutes les stations agrégées (métropole)
+  window.extResultatCache = null;     // Top 5 calculés selon extModeAltitude
+  window.carteExtremes = null;
+  window.couchePinsExtremes = null;
+  window.extPinsIndex = {};
+
+  function fermerVueExtremesUI() {
+    const z = document.getElementById('zoneExtremes');
+    if (z) z.style.display = 'none';
+    const b = document.getElementById('btnBasculerExtremes');
+    if (b) { b.innerHTML = '🇫🇷 Top 5'; b.style.background = '#0284c7'; }
+  }
+
+  window.basculerExtremes = function() {
+    const zoneExt = document.getElementById('zoneExtremes');
+    const btnExt = document.getElementById('btnBasculerExtremes');
+    const estOuvert = zoneExt.style.display === 'block';
+
+    if (estOuvert) {
+      fermerVueExtremesUI();
+      window.modeActuel = 'supervision';
+      document.getElementById('blocBtnContacts').style.display = 'block';
+      if (document.getElementById('apikey').value.trim() !== '') {
+        document.getElementById('zoneReseau').style.display = 'block';
+        setTimeout(() => { if (window.carteReseau) window.carteReseau.invalidateSize(); }, 100);
+      } else {
+        document.getElementById('configCard').style.display = 'block';
+      }
+      mettreAJourFondEcran();
+      return;
+    }
+
+    if (window.modeActuel === 'terrain') {
+      window.arreterGeolocalisation();
+      document.body.classList.remove('bg-terrain');
+      const btnT = document.getElementById('btnBasculerTerrain');
+      if (btnT) { btnT.innerHTML = 'Mode Terrain 📍'; btnT.classList.remove('mode-supervision'); }
+    }
+    if (window.modeActuel === 'veille') {
+      document.getElementById('zoneVeille').style.display = 'none';
+      const btnV = document.getElementById('btnBasculerVeille');
+      if (btnV) { btnV.innerHTML = '📊 Veille'; btnV.style.background = '#f59e0b'; }
+    }
+
+    window.modeActuel = 'extremes';
+    document.getElementById('configCard').style.display = 'none';
+    document.getElementById('zoneReseau').style.display = 'none';
+    document.getElementById('zoneDetailContainer').style.display = 'none';
+    document.getElementById('zoneTerrain').style.display = 'none';
+    document.getElementById('zoneVeille').style.display = 'none';
+    document.getElementById('blocBtnContacts').style.display = 'none';
+
+    zoneExt.style.display = 'block';
+    btnExt.innerHTML = '🖥️ Direct';
+    btnExt.style.background = '#3b82f6';
+    mettreAJourFondEcran();
+    extMajUIEntetes();
+    extInitCarte();
+    setTimeout(() => { if (window.carteExtremes) window.carteExtremes.invalidateSize(); }, 120);
+    chargerExtremesNationaux(false);
+  };
+
+  function extNum(v) {
+    if (estValeurManquante(v)) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function extKToC(k) {
+    const v = extNum(k);
+    if (v === null) return null;
+    return v > 150 ? +(v - 273.15).toFixed(1) : +v.toFixed(1);
+  }
+
+  function extMsToKmh(v) {
+    const n = extNum(v);
+    return n === null ? null : +(n * 3.6).toFixed(1);
+  }
+
+  function extSssToCm(v) {
+    const n = extNum(v);
+    if (n === null || n <= 0) return null;
+    // Dans DPObs / DPPaquetObs, sss est la hauteur totale de neige au sol en mètres
+    if (n > 6.5) return null;
+    return Math.round(n * 100);
+  }
+
+  function extNormId(obs) {
+    const raw = obs.geo_id_insee ?? obs.id_station ?? obs.num_poste ?? obs.numer_sta;
+    if (estValeurManquante(raw)) return null;
+    let s = String(raw).trim();
+    if (/^\d{7}$/.test(s)) s = "0" + s;
+    return s;
+  }
+
+  function extEstMetropole(id, lat, lon) {
+    if (!id || id.length < 2) return false;
+    const dep = id.slice(0, 2).toUpperCase();
+    const depOk = (dep === '2A' || dep === '2B') || (/^\d{2}$/.test(dep) && parseInt(dep, 10) >= 1 && parseInt(dep, 10) <= 95);
+    if (!depOk) return false;
+    if (lat === null || lon === null) return false;
+    return lat >= 41.2 && lat <= 51.3 && lon >= -5.5 && lon <= 9.8;
+  }
+
+  function extFormatH(iso) {
+    if (!iso) return "";
+    try { return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch { return ""; }
+  }
+
+  function extSetProgress(show, pct, label) {
+    const wrap = document.getElementById('extProgressWrap');
+    if (!wrap) return;
+    wrap.style.display = show ? 'block' : 'none';
+    if (label) document.getElementById('extProgressLabel').textContent = label;
+    if (pct !== null && pct !== undefined) {
+      document.getElementById('extProgressFill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    }
+  }
+
+  function extShowError(msg) {
+    const box = document.getElementById('extErrorBox');
+    if (!box) return;
+    box.style.display = msg ? 'block' : 'none';
+    box.textContent = msg || '';
+  }
+
+  function extInitCarte() {
+    if (window.carteExtremes) return;
+    window.carteExtremes = L.map('mapExtremesFrance', {
+      center: [46.55, 2.3],
+      zoom: window.innerWidth <= 768 ? 5 : 6,
+      minZoom: 5,
+      maxZoom: 15,
+      layers: [
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18, maxNativeZoom: 14, attribution: 'Tiles &copy; Esri'
+        })
+      ]
+    });
+    window.couchePinsExtremes = L.featureGroup().addTo(window.carteExtremes);
+  }
+
+  window.recentrerCarteExtremes = function() {
+    if (window.carteExtremes) {
+      window.carteExtremes.setView([46.55, 2.3], window.innerWidth <= 768 ? 5 : 6, { animate: true });
+    }
+  };
+
+  async function extFetchJsonRetry(url, cleApi, essais = 2) {
+    for (let i = 0; i < essais; i++) {
+      try {
+        const r = await fetch(url, { headers: { apikey: cleApi } });
+        if (r.status === 401) throw new Error("401");
+        if (r.status === 429 || r.status >= 500) {
+          if (i < essais - 1) { await new Promise(res => setTimeout(res, 1500)); continue; }
+          return { ok: false, status: r.status, data: null };
+        }
+        if (!r.ok) return { ok: false, status: r.status, data: null };
+        const data = await r.json();
+        return { ok: true, status: r.status, data };
+      } catch (e) {
+        if (e.message === "401") throw e;
+        if (i === essais - 1) return { ok: false, status: 0, data: null };
+        await new Promise(res => setTimeout(res, 1000));
+      }
+    }
+    return { ok: false, status: 0, data: null };
+  }
+
+  async function extFetchPaquetHoraire(dateIso, cleApi) {
+    let url = urlProxy("/public/DPPaquetObs/v2/paquet/stations/horaire", { date: dateIso, format: "json" });
+    let res = await extFetchJsonRetry(url, cleApi, 2);
+    if (!res.ok) {
+      url = urlProxy("/public/DPPaquetObs/v1/paquet/stations/horaire", { date: dateIso, format: "json" });
+      res = await extFetchJsonRetry(url, cleApi, 2);
+    }
+    return (res.ok && Array.isArray(res.data)) ? res.data : null;
+  }
+
+  async function extFetchPaquet6m(dateIso, cleApi) {
+    let url = urlProxy("/public/DPPaquetObs/v2/paquet/stations/infrahoraire-6m", { date: dateIso, format: "json" });
+    let res = await extFetchJsonRetry(url, cleApi, 2);
+    if (!res.ok) {
+      url = urlProxy("/public/DPPaquetObs/v1/paquet/stations/infrahoraire-6m", { date: dateIso, format: "json" });
+      res = await extFetchJsonRetry(url, cleApi, 2);
+    }
+    return (res.ok && Array.isArray(res.data)) ? res.data : null;
+  }
+
+  // Extraction universelle du vent (rafales 3s en priorité, repli fxy comme en Veille, puis ff)
+  function extExtraireVent(obs, isHoraire) {
+    if (!obs) return { raf3sMs: null, fxyMs: null, ffMs: null, raf3s: null, fxy: null, ff: null };
+
+    // Index insensible à la casse
+    const lowerMap = {};
+    for (const k of Object.keys(obs)) lowerMap[k.toLowerCase()] = obs[k];
+
+    const gustKeys = isHoraire
+      ? ['rafper', 'fxi3s', 'fxi_3s', 'fxi3s_per', 'fxi3s_1h', 'raf_per', 'raf3s', 'raf_3s', 'raf1h', 'raf10', 'fxi10_3s', 'fxi3s_10', 'fxi', 'fxi10', 'fx3s', 'fx1', 'fx', 'raf']
+      : ['raf10', 'rafper', 'fxi10_3s', 'fxi3s_10', 'fxi3s', 'fxi_3s', 'raf_10', 'raf_per', 'raf3s', 'raf_3s', 'fxi10', 'fxi', 'fx3s', 'fx', 'raf'];
+
+    let raf3sMs = null;
+    for (const k of gustKeys) {
+      const v = extNum(lowerMap[k]);
+      if (v !== null && v > 0 && v <= 75) { raf3sMs = v; break; }
+    }
+    // Scan dynamique de secours si l'API v2 utilise un autre nom de champ rafale
+    if (raf3sMs === null) {
+      for (const [k, raw] of Object.entries(lowerMap)) {
+        if (k === 'fxy' || k === 'ff' || k === 'ff2') continue;
+        if (/^(raf|fxi|fx)/.test(k) && !/(dir|dd|dxi|dxy|hxi|hxy|time|date|qual|code)/.test(k)) {
+          const v = extNum(raw);
+          if (v !== null && v > 0 && v <= 75) { raf3sMs = v; break; }
+        }
+      }
+    }
+
+    const fxyVal = extNum(lowerMap['fxy']);
+    const fxyMs = (fxyVal !== null && fxyVal > 0 && fxyVal <= 75) ? fxyVal : null;
+
+    const ffVal = extNum(lowerMap['ff'] ?? lowerMap['ff2']);
+    const ffMs = (ffVal !== null && ffVal > 0 && ffVal <= 75) ? ffVal : null;
+
+    return {
+      raf3sMs,
+      fxyMs,
+      ffMs,
+      raf3s: raf3sMs !== null ? +(raf3sMs * 3.6).toFixed(1) : null,
+      fxy:   fxyMs   !== null ? +(fxyMs   * 3.6).toFixed(1) : null,
+      ff:    ffMs    !== null ? +(ffMs    * 3.6).toFixed(1) : null
+    };
+  }
+
+  function extLireAnnuaire() {
+    try {
+      const raw = JSON.parse(localStorage.getItem("diag_dpclim_deps_v1") || "{}");
+      if (raw._ts && Date.now() - raw._ts < 7 * 24 * 3600 * 1000) return raw;
+    } catch {}
+    return { _ts: Date.now(), deps: {}, stations: {} };
+  }
+
+  function extSauverAnnuaire(annuaire) {
+    try {
+      annuaire._ts = Date.now();
+      localStorage.setItem("diag_dpclim_deps_v1", JSON.stringify(annuaire));
+    } catch {}
+  }
+
+  function extPreRemplirAnnuaireLocal(annuaire) {
+    for (const [sid, meta] of Object.entries(window.stationsMetaCache || {})) {
+      if (meta && meta.nom && !annuaire.stations[sid]) {
+        annuaire.stations[sid] = { nom: meta.nom, alt: null };
+      }
+    }
+    if (window.veilleDataCache && Array.isArray(window.veilleDataCache.stations)) {
+      window.veilleDataCache.stations.forEach(s => {
+        if (!s || !s.id) return;
+        const sid = String(s.id).trim().padStart(8, '0');
+        if (s.alt != null) {
+          if (!annuaire.stations[sid]) annuaire.stations[sid] = { nom: window.stationsMetaCache[sid]?.nom || `Station ${sid}`, alt: Math.round(Number(s.alt)) };
+          else if (annuaire.stations[sid].alt == null) annuaire.stations[sid].alt = Math.round(Number(s.alt));
+        }
+      });
+    }
+  }
+
+  async function extChargerDeptsAnnuaire(deptsList, cleApi, labelPrefix = "Résolution stations") {
+    const annuaire = extLireAnnuaire();
+    extPreRemplirAnnuaireLocal(annuaire);
+
+    const depsManquants = [...new Set(deptsList)].filter(d => d && !annuaire.deps[d]);
+    if (depsManquants.length === 0) return annuaire.stations;
+
+    const LOT = 3;
+    for (let i = 0; i < depsManquants.length; i += LOT) {
+      const lot = depsManquants.slice(i, i + LOT);
+      const done = Math.min(i + LOT, depsManquants.length);
+      extSetProgress(true, Math.round((done / depsManquants.length) * 100), `${labelPrefix} (${done}/${depsManquants.length} dép.)…`);
+
+      await Promise.all(lot.map(async (dep) => {
+        const codes = dep === "20" ? ["20", "2A", "2B"] : [dep];
+        let anyOk = false;
+        for (const c of codes) {
+          let res = await extFetchJsonRetry(urlProxy("/public/DPClim/v1/liste-stations/horaire", { "id-departement": c }), cleApi, 2);
+          if (!res.ok) {
+            res = await extFetchJsonRetry(urlProxy("/public/DPClim/v1/liste-stations/infrahoraire-6m", { "id-departement": c }), cleApi, 2);
+          }
+          if (res.ok && Array.isArray(res.data)) {
+            anyOk = true;
+            res.data.forEach(s => {
+              if (s && s.id) {
+                const sid = String(s.id).trim().padStart(8, '0');
+                const altVal = s.altitude != null ? Math.round(Number(s.altitude)) : (s.alt != null ? Math.round(Number(s.alt)) : null);
+                annuaire.stations[sid] = {
+                  nom: s.nom || annuaire.stations[sid]?.nom || `Station ${sid}`,
+                  alt: altVal !== null ? altVal : (annuaire.stations[sid]?.alt ?? null)
+                };
+              }
+            });
+          }
+        }
+        if (anyOk) annuaire.deps[dep] = true;
+      }));
+
+      if (i + LOT < depsManquants.length) await new Promise(r => setTimeout(r, 220));
+    }
+
+    extSauverAnnuaire(annuaire);
+    return annuaire.stations;
+  }
+
+  function extAppliquerAnnuaireAuxStations(stationsList, annuaireStations) {
+    stationsList.forEach(s => {
+      const info = annuaireStations[s.id];
+      if (info) {
+        if (info.nom) s.nom = info.nom;
+        if (info.alt !== null && info.alt !== undefined) s.alt = info.alt;
+      }
+      if (!s.nom) s.nom = `Station ${s.id}`;
+    });
+  }
+
+  // Enrichissement optionnel depuis veille.json (pour les rafales 24h des MIR si horaire ne fournit que fxy, et altitudes)
+  async function extTenterLireVeilleJson() {
+    if (window.veilleDataCache && Array.isArray(window.veilleDataCache.stations)) return window.veilleDataCache;
+    try {
+      const urlVeille = location.protocol === 'file:'
+          ? `https://raw.githubusercontent.com/pabloetkanaky-bot/Diagsanext/main/veille.json?t=${Date.now()}`
+          : `./veille.json?t=${Date.now()}`;
+      const r = await fetch(urlVeille);
+      if (r.ok) {
+        window.veilleDataCache = await r.json();
+        return window.veilleDataCache;
+      }
+    } catch {}
+    return null;
+  }
+
+  async function extCalculer24h(cleApi) {
+    const horodatages = [];
+    const base = new Date(Date.now() - 10 * 60000);
+    base.setUTCMinutes(0, 0, 0);
+    for (let i = 0; i < 24; i++) {
+      const t = new Date(base.getTime() - i * 3600000);
+      horodatages.push(t.toISOString().replace(/\.\d{3}Z$/, "Z"));
+    }
+
+    const stations = {};
+    let heuresOK = 0;
+    let loggedWindKeys = false;
+    const LOT = 3;
+
+    for (let i = 0; i < horodatages.length; i += LOT) {
+      const lot = horodatages.slice(i, i + LOT);
+      const resLot = await Promise.all(lot.map(dt => extFetchPaquetHoraire(dt, cleApi)));
+
+      resLot.forEach((arr, idx) => {
+        if (!arr || arr.length === 0) return;
+        heuresOK++;
+        const fallbackDt = lot[idx];
+        arr.forEach(obs => {
+          const id = extNormId(obs);
+          const lat = extNum(obs.lat ?? obs.latitude);
+          const lon = extNum(obs.lon ?? obs.longitude);
+          if (!extEstMetropole(id, lat, lon)) return;
+
+          if (!loggedWindKeys) {
+            loggedWindKeys = true;
+            const wKeys = Object.keys(obs).filter(k => /f|raf|vent|dd|dxi|dxy/i.test(k));
+            console.info("[Top5 24h] Clés vent reçues :", wKeys, "Exemple:", wKeys.reduce((a, k) => (a[k] = obs[k], a), {}));
+          }
+
+          const vt = obs.validity_time || obs.date || fallbackDt;
+          let st = stations[id];
+          if (!st) {
+            const altRaw = extNum(obs.alti ?? obs.altitude ?? obs.alt);
+            st = stations[id] = {
+              id, dept: id.slice(0, 2).toUpperCase(), lat, lon,
+              alt: altRaw !== null ? Math.round(altRaw) : null,
+              tx: null, hTx: null, tn: null, hTn: null,
+              pluie: 0, pluieHeures: new Set(),
+              ventRaf: null, hVentRaf: null,
+              ventFxy: null, hVentFxy: null,
+              ventFf:  null, hVentFf:  null,
+              neige: null, hNeige: null
+            };
+          }
+
+          const candTx = extKToC(obs.tx ?? obs.tx1 ?? obs.t);
+          if (candTx !== null && candTx >= -45 && candTx <= 50 && (st.tx === null || candTx > st.tx)) {
+            st.tx = candTx; st.hTx = vt;
+          }
+          const candTn = extKToC(obs.tn ?? obs.tn1 ?? obs.t);
+          if (candTn !== null && candTn >= -45 && candTn <= 50 && (st.tn === null || candTn < st.tn)) {
+            st.tn = candTn; st.hTn = vt;
+          }
+          const rr1 = extNum(obs.rr1);
+          if (rr1 !== null && rr1 >= 0 && rr1 <= 200 && !st.pluieHeures.has(vt)) {
+            st.pluieHeures.add(vt);
+            st.pluie = +(st.pluie + rr1).toFixed(1);
+          }
+
+          const w = extExtraireVent(obs, true);
+          if (w.raf3s !== null && (st.ventRaf === null || w.raf3s > st.ventRaf)) {
+            st.ventRaf = w.raf3s; st.hVentRaf = vt;
+          }
+          if (w.fxy !== null && (st.ventFxy === null || w.fxy > st.ventFxy)) {
+            st.ventFxy = w.fxy; st.hVentFxy = vt;
+          }
+          if (w.ff !== null && (st.ventFf === null || w.ff > st.ventFf)) {
+            st.ventFf = w.ff; st.hVentFf = vt;
+          }
+
+          const neigeCm = extSssToCm(obs.sss);
+          if (neigeCm !== null && (st.neige === null || neigeCm > st.neige)) {
+            st.neige = neigeCm; st.hNeige = vt;
+          }
+        });
+      });
+
+      const done = Math.min(i + LOT, horodatages.length);
+      extSetProgress(true, Math.round((done / horodatages.length) * 84), `Analyse nationale 24h… ${done} / ${horodatages.length} heures`);
+      if (i + LOT < horodatages.length) await new Promise(r => setTimeout(r, 260));
+    }
+
+    const list = Object.values(stations);
+    if (list.length === 0) throw new Error("Aucune donnée horaire nationale récupérée (vérifiez le quota API ou réessayez).");
+
+    // Enrichit altitudes (et rafales manquantes éventuelles) depuis veille.json si présent
+    const veilleData = await extTenterLireVeilleJson();
+    if (veilleData && Array.isArray(veilleData.stations)) {
+      const vMap = {};
+      veilleData.stations.forEach(s => { if (s && s.id) vMap[String(s.id).trim().padStart(8, '0')] = s; });
+      list.forEach(st => {
+        const vs = vMap[st.id];
+        if (!vs) return;
+        if (st.alt === null && vs.alt != null) st.alt = Math.round(Number(vs.alt));
+        if (st.ventRaf === null && vs.raf_max != null && Number(vs.raf_max) > 0 && Number(vs.raf_max) <= 260) {
+          st.ventRafVeille = +Number(vs.raf_max).toFixed(1);
+        }
+      });
+    }
+
+    const hasRaf3s = list.some(s => s.ventRaf !== null);
+    const hasFxy   = list.some(s => s.ventFxy !== null);
+    let ventSource = hasRaf3s ? 'raf3s' : (hasFxy ? 'fxy' : 'ff');
+
+    const compact = list.map(s => {
+      let vent = null, hVent = null;
+      if (ventSource === 'raf3s') {
+        vent = s.ventRaf; hVent = s.hVentRaf;
+      } else if (ventSource === 'fxy') {
+        vent = s.ventFxy; hVent = s.hVentFxy;
+      } else {
+        vent = s.ventFf; hVent = s.hVentFf;
+      }
+      return {
+        id: s.id, dept: s.dept, lat: s.lat, lon: s.lon, alt: s.alt,
+        tx: s.tx, hTx: s.hTx,
+        tn: s.tn, hTn: s.hTn,
+        pluie: s.pluie > 0 && s.pluie <= 600 ? s.pluie : null,
+        pluieNbH: s.pluieHeures.size,
+        vent, hVent,
+        neige: s.neige, hNeige: s.hNeige
+      };
+    });
+
+    return {
+      mode: '24h',
+      genereLe: Date.now(),
+      nbStationsTotal: compact.length,
+      periodeTxt: `${extFormatH(horodatages[horodatages.length - 1])} → ${extFormatH(horodatages[0])} (${heuresOK}/24h)`,
+      pluieLabel: 'Cumul 24h',
+      neigeLabel: 'Hauteur max 24h',
+      ventSource,
+      ventLabel: ventSource === 'raf3s' ? 'Rafales 3s (24h)' : (ventSource === 'fxy' ? 'Vent max 10 min (fxy 24h)' : 'Vent moyen max (24h)'),
+      stations: compact
+    };
+  }
+
+  async function extCalculerDirect(cleApi) {
+    extSetProgress(true, 25, "Récupération du dernier paquet national (6 min)…");
+    const base = arrondir6min(Date.now());
+    let data = null;
+    let dateUtilisee = null;
+    for (let step = 0; step <= 4; step++) {
+      const dt = new Date(base.getTime() - step * 6 * 60000).toISOString().replace(/\.\d{3}Z$/, "Z");
+      data = await extFetchPaquet6m(dt, cleApi);
+      if (data && data.length > 0) { dateUtilisee = dt; break; }
+    }
+    if (!data || data.length === 0) throw new Error("Impossible de récupérer le dernier paquet 6 min.");
+
+    extSetProgress(true, 60, "Calcul des extrêmes en direct…");
+    const stationsMap = {};
+    let aPluie1h = false;
+    let loggedWindKeys = false;
+
+    data.forEach(obs => {
+      const id = extNormId(obs);
+      const lat = extNum(obs.lat ?? obs.latitude);
+      const lon = extNum(obs.lon ?? obs.longitude);
+      if (!extEstMetropole(id, lat, lon)) return;
+
+      if (!loggedWindKeys) {
+        loggedWindKeys = true;
+        const wKeys = Object.keys(obs).filter(k => /f|raf|vent|dd|dxi|dxy/i.test(k));
+        console.info("[Top5 Direct] Clés vent reçues :", wKeys, "Exemple:", wKeys.reduce((a, k) => (a[k] = obs[k], a), {}));
+      }
+
+      const t = extKToC(obs.t);
+      const rr1 = extNum(obs.rr1);
+      const rr6 = extNum(obs.rr_per);
+      if (rr1 !== null && rr1 > 0) aPluie1h = true;
+      const w = extExtraireVent(obs, false);
+      const neige = extSssToCm(obs.sss);
+      const vt = obs.validity_time || dateUtilisee;
+      const altRaw = extNum(obs.alti ?? obs.altitude ?? obs.alt);
+
+      stationsMap[id] = {
+        id, dept: id.slice(0, 2).toUpperCase(), lat, lon,
+        alt: altRaw !== null ? Math.round(altRaw) : null,
+        tx: (t !== null && t >= -45 && t <= 50) ? t : null, hTx: vt,
+        tn: (t !== null && t >= -45 && t <= 50) ? t : null, hTn: vt,
+        rr1: (rr1 !== null && rr1 > 0 && rr1 <= 200) ? +rr1.toFixed(1) : null,
+        rr6: (rr6 !== null && rr6 > 0 && rr6 <= 60) ? +rr6.toFixed(1) : null,
+        vt,
+        ventRaf: w.raf3s, ventFxy: w.fxy, ventFf: w.ff, hVent: vt,
+        neige, hNeige: vt
+      };
+    });
+
+    const list = Object.values(stationsMap);
+    let neigeLabel = 'Hauteur au sol (Direct)';
+
+    // En 6 min, sss n'est pas toujours diffusé : repli sur le dernier paquet horaire
+    if (!list.some(s => s.neige !== null && s.neige > 0)) {
+      extSetProgress(true, 76, "Vérification neige au sol (dernière heure)…");
+      const hBase = new Date(Date.now() - 10 * 60000);
+      hBase.setUTCMinutes(0, 0, 0);
+      const hIso = hBase.toISOString().replace(/\.\d{3}Z$/, "Z");
+      const hData = await extFetchPaquetHoraire(hIso, cleApi).catch(() => null);
+      if (hData) {
+        hData.forEach(obs => {
+          const id = extNormId(obs);
+          const lat = extNum(obs.lat ?? obs.latitude);
+          const lon = extNum(obs.lon ?? obs.longitude);
+          if (!extEstMetropole(id, lat, lon)) return;
+          const nCm = extSssToCm(obs.sss);
+          if (nCm !== null && nCm > 0) {
+            const vt = obs.validity_time || hIso;
+            if (stationsMap[id]) {
+              stationsMap[id].neige = nCm;
+              stationsMap[id].hNeige = vt;
+            } else {
+              stationsMap[id] = {
+                id, dept: id.slice(0, 2).toUpperCase(), lat, lon, alt: null,
+                tx: null, hTx: null, tn: null, hTn: null, rr1: null, rr6: null, vt,
+                ventRaf: null, ventFxy: null, ventFf: null, hVent: null,
+                neige: nCm, hNeige: vt
+              };
+            }
+          }
+        });
+        neigeLabel = 'Dernière heure (horaire)';
+      }
+    }
+
+    const finalList = Object.values(stationsMap);
+    const hasRaf3s = finalList.some(s => s.ventRaf !== null);
+    const hasFxy   = finalList.some(s => s.ventFxy !== null);
+    const ventSource = hasRaf3s ? 'raf3s' : (hasFxy ? 'fxy' : 'ff');
+
+    const compact = finalList.map(s => ({
+      id: s.id, dept: s.dept, lat: s.lat, lon: s.lon, alt: s.alt,
+      tx: s.tx, hTx: s.hTx,
+      tn: s.tn, hTn: s.hTn,
+      pluie: aPluie1h ? s.rr1 : s.rr6,
+      pluieEst1h: aPluie1h,
+      hPluie: s.vt,
+      vent: ventSource === 'raf3s' ? s.ventRaf : (ventSource === 'fxy' ? s.ventFxy : s.ventFf),
+      hVent: s.hVent,
+      neige: s.neige, hNeige: s.hNeige
+    }));
+
+    return {
+      mode: 'direct',
+      genereLe: Date.now(),
+      nbStationsTotal: compact.length,
+      periodeTxt: `Direct — ${extFormatH(dateUtilisee)}`,
+      pluieLabel: aPluie1h ? 'Pluie (1h)' : 'Pluie (6 min)',
+      neigeLabel,
+      ventSource,
+      ventLabel: ventSource === 'raf3s' ? 'Rafale 3s (10 min)' : (ventSource === 'fxy' ? 'Vent max (fxy)' : 'Vent moyen (Direct)'),
+      stations: compact
+    };
+  }
+
+  function extFiltrerParAltitude(stations, modeAlt) {
+    if (modeAlt === 'all') return stations;
+    if (modeAlt === 'plaine') {
+      return stations.filter(s => {
+        if (s.alt !== null && s.alt !== undefined) return s.alt < 800;
+        // Si altitude non encore connue, un département sans relief >= 800 m est forcément en plaine
+        return !EXT_DEPTS_MONTAGNE.has(s.dept);
+      });
+    }
+    if (modeAlt === 'montagne') {
+      return stations.filter(s => s.alt !== null && s.alt !== undefined && s.alt >= 800);
+    }
+    if (modeAlt === 'haute') {
+      return stations.filter(s => s.alt !== null && s.alt !== undefined && s.alt >= 1500);
+    }
+    return stations;
+  }
+
+  function extConstruireTop5(dataset, modeAlt) {
+    const pool = extFiltrerParAltitude(dataset.stations, modeAlt);
+    const isDirect = dataset.mode === 'direct';
+    const vTag = dataset.ventSource === 'raf3s' ? 'raf. 3s' : (dataset.ventSource === 'fxy' ? 'vent max (fxy)' : 'vent moy.');
+
+    const topTx = pool.filter(s => s.tx !== null).sort((a, b) => b.tx - a.tx).slice(0, 5)
+      .map(s => ({ ...s, val: s.tx, detail: `à ${extFormatH(s.hTx)}` }));
+
+    const topTn = pool.filter(s => s.tn !== null).sort((a, b) => a.tn - b.tn).slice(0, 5)
+      .map(s => ({ ...s, val: s.tn, detail: `à ${extFormatH(s.hTn)}` }));
+
+    const topPluie = pool.filter(s => s.pluie !== null && s.pluie > 0).sort((a, b) => b.pluie - a.pluie).slice(0, 5)
+      .map(s => ({
+        ...s, val: s.pluie,
+        detail: isDirect
+          ? `${s.pluieEst1h ? 'sur 1h' : 'sur 6 min'} à ${extFormatH(s.hPluie)}`
+          : `cumul sur ${s.pluieNbH || 24}h`
+      }));
+
+    const topVent = pool.filter(s => s.vent !== null && s.vent > 0).sort((a, b) => b.vent - a.vent).slice(0, 5)
+      .map(s => ({ ...s, val: s.vent, detail: `${vTag} à ${extFormatH(s.hVent)}` }));
+
+    const topNeige = pool.filter(s => s.neige !== null && s.neige > 0).sort((a, b) => b.neige - a.neige).slice(0, 5)
+      .map(s => ({ ...s, val: s.neige, detail: `relevée à ${extFormatH(s.hNeige)}` }));
+
+    return {
+      mode: dataset.mode,
+      modeAltitude: modeAlt,
+      nbStationsFiltrees: pool.length,
+      nbStationsTotal: dataset.nbStationsTotal,
+      periodeTxt: dataset.periodeTxt,
+      pluieLabel: dataset.pluieLabel,
+      neigeLabel: dataset.neigeLabel,
+      ventLabel: dataset.ventLabel,
+      ventSource: dataset.ventSource,
+      top5: { tx: topTx, tn: topTn, pluie: topPluie, vent: topVent, neige: topNeige }
+    };
+  }
+
+  function extMajUIEntetes() {
+    const isDirect = window.extModeSousPage === 'direct';
+    const btnMode = document.getElementById('btnExtMode');
+    const titre = document.getElementById('extTitreCarte');
+    const altSuffix = window.extModeAltitude === 'plaine' ? ' — Plaine (< 800 m)'
+      : (window.extModeAltitude === 'montagne' ? ' — Montagne (≥ 800 m)'
+      : (window.extModeAltitude === 'haute' ? ' — Haute mont. (≥ 1500 m)' : ''));
+
+    if (isDirect) {
+      btnMode.innerHTML = '📊 Voir 24h';
+      btnMode.className = 'ext-btn ext-btn-24h';
+      titre.textContent = `⚡ Top 5 Extrêmes (Direct)${altSuffix}`;
+      document.getElementById('ext-sub-tx').textContent = 'T en direct';
+      document.getElementById('ext-sub-tn').textContent = 'T en direct';
+    } else {
+      btnMode.innerHTML = '⚡ Direct';
+      btnMode.className = 'ext-btn ext-btn-direct';
+      titre.textContent = `🇫🇷 Top 5 Extrêmes (24h)${altSuffix}`;
+      document.getElementById('ext-sub-tx').textContent = 'Tx 24h';
+      document.getElementById('ext-sub-tn').textContent = 'Tn 24h';
+    }
+
+    document.querySelectorAll('.ext-alt-btn[id^="ea-"]').forEach(b => b.classList.remove('active'));
+    const activeAltBtn = document.getElementById(`ea-${window.extModeAltitude}`);
+    if (activeAltBtn) activeAltBtn.classList.add('active');
+  }
+
+  function extAfficherResultats(result) {
+    window.extResultatCache = result;
+    extMajUIEntetes();
+    document.getElementById('ext-sub-pluie').textContent = result.pluieLabel || 'Cumul 24h';
+    document.getElementById('ext-sub-neige').textContent = result.neigeLabel || 'Hauteur max 24h';
+    document.getElementById('ext-sub-vent').textContent  = result.ventLabel  || 'Rafales 3s (OMM)';
+
+    const statTxt = result.modeAltitude === 'all'
+      ? `${result.nbStationsTotal} stations métropole`
+      : `${result.nbStationsFiltrees} / ${result.nbStationsTotal} stations`;
+    document.getElementById('extMetaInfo').textContent = `${result.periodeTxt} · ${statTxt}`;
+
+    Object.keys(EXT_CATEGORIES).forEach(catKey => {
+      const cfg = EXT_CATEGORIES[catKey];
+      const ul = document.getElementById(`ext-list-${catKey}`);
+      const items = result.top5[catKey] || [];
+      if (items.length === 0) {
+        ul.innerHTML = `<li class="ext-empty">${catKey === 'neige' ? 'Aucune neige au sol relevée sur ce filtre.' : (catKey === 'pluie' ? 'Aucune précipitation significative relevée.' : 'Aucune donnée disponible sur ce filtre.')}</li>`;
+        return;
+      }
+      ul.innerHTML = items.map((s, idx) => {
+        const rang = idx + 1;
+        const rankCls = rang <= 3 ? `ext-rank-${rang}` : '';
+        const depNom = EXT_NOMS_DEPTS[s.dept] ? `${s.dept} · ${EXT_NOMS_DEPTS[s.dept]}` : `Dépt ${s.dept}`;
+        const altTxt = s.alt !== null && s.alt !== undefined ? ` · <b>${s.alt} m</b>` : '';
+        const valFmt = (catKey === 'neige') ? `${s.val} ${cfg.unit}` : `${Number(s.val).toFixed(1)} ${cfg.unit}`;
+        return `<li class="ext-item" onclick="focusExtremesStation('${catKey}', '${s.id}')">
+          <span class="ext-rank ${rankCls}">${rang}</span>
+          <div class="ext-st-info">
+            <div class="ext-st-name" title="${s.nom} (${s.id})">${s.nom}</div>
+            <div class="ext-st-sub">${depNom}${altTxt} · ${s.detail || ''}</div>
+          </div>
+          <div class="ext-st-val ${cfg.cls}">${valFmt}</div>
+        </li>`;
+      }).join('');
+    });
+
+    extDessinerCarte();
+  }
+
+  function extDessinerCarte() {
+    extInitCarte();
+    window.couchePinsExtremes.clearLayers();
+    window.extPinsIndex = {};
+    if (!window.extResultatCache) return;
+
+    const filtre = window.extFiltreCarte;
+    const catsToShow = filtre === 'all' ? Object.keys(EXT_CATEGORIES) : [filtre];
+    const showPermLabels = filtre !== 'all';
+    const occByStation = {};
+
+    catsToShow.forEach(catKey => {
+      const cfg = EXT_CATEGORIES[catKey];
+      const items = window.extResultatCache.top5[catKey] || [];
+      const catLabel = (catKey === 'vent' && window.extResultatCache.ventSource !== 'raf3s')
+        ? (window.extResultatCache.ventSource === 'fxy' ? 'Vent max (fxy)' : 'Vent moyen')
+        : cfg.label;
+
+      items.forEach((s, idx) => {
+        const rang = idx + 1;
+        const occ = occByStation[s.id] || 0;
+        occByStation[s.id] = occ + 1;
+
+        const depNom = EXT_NOMS_DEPTS[s.dept] ? `${EXT_NOMS_DEPTS[s.dept]} (${s.dept})` : `Dépt ${s.dept}`;
+        const altTxt = s.alt !== null && s.alt !== undefined ? ` — <b>${s.alt} m</b>` : '';
+        const valFmt = (catKey === 'neige') ? `${s.val} ${cfg.unit}` : `${Number(s.val).toFixed(1)} ${cfg.unit}`;
+
+        const popupHtml = `<div style="font-family:'Inter',sans-serif; font-size:12.5px; line-height:1.45;">
+          <div style="font-weight:900; color:${cfg.color}; margin-bottom:3px;">${cfg.emoji} #${rang} ${catLabel} — ${valFmt}</div>
+          <strong>${s.nom}</strong> <span style="color:#64748b;">(${s.id})</span><br>
+          ${depNom}${altTxt}<br>
+          <span style="color:#475569; font-size:11.5px;">${s.detail || ''}</span>
+          <div style="margin-top:8px; display:flex; gap:10px; align-items:center;">
+            <a href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}" target="_blank" style="text-decoration:none; font-weight:700; color:#0056b3; font-size:12px;">📍 Maps</a>
+            <a href="https://www.waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes" target="_blank" style="text-decoration:none; font-weight:700; color:#0284c7; font-size:12px;">🚗 Waze</a>
+          </div>
+        </div>`;
+
+        const icon = L.divIcon({
+          html: `<div class="ext-pin" style="background:${cfg.color};">${cfg.emoji}<span class="ext-pin-rank">${rang}</span></div>`,
+          className: '', iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14]
+        });
+
+        const marker = L.marker([s.lat + occ * 0.04, s.lon + occ * 0.06], {
+          icon, zIndexOffset: (6 - rang) * 100
+        }).bindPopup(popupHtml);
+
+        if (showPermLabels) {
+          marker.bindTooltip(`${valFmt} · ${s.nom}`, { permanent: true, direction: 'right', className: 'map-live-label', offset: [14, 0] });
+        } else {
+          marker.bindTooltip(`${cfg.emoji} #${rang} ${valFmt} — ${s.nom}`, { direction: 'top', className: 'map-live-label', offset: [0, -12] });
+        }
+
+        window.couchePinsExtremes.addLayer(marker);
+        window.extPinsIndex[`${catKey}_${s.id}`] = marker;
+      });
+    });
+  }
+
+  window.changerFiltreExtremes = function(filtre) {
+    window.extFiltreCarte = filtre;
+    document.querySelectorAll('.ext-filter-btn[id^="ef-"]').forEach(b => b.classList.remove('active'));
+    const activeBtn = document.getElementById(`ef-${filtre}`);
+    if (activeBtn) activeBtn.classList.add('active');
+    extDessinerCarte();
+  };
+
+  window.changerModeAltitudeExtremes = async function(modeAlt) {
+    window.extModeAltitude = modeAlt;
+    extMajUIEntetes();
+    if (!window.extDatasetBrut) {
+      await chargerExtremesNationaux(false);
+      return;
+    }
+
+    const cleApi = document.getElementById("apikey").value.trim();
+    const dataset = window.extDatasetBrut;
+
+    // Si on passe en Plaine / Montagne / Haute montagne, on s'assure d'avoir les altitudes des départements montagneux (mis en cache 7 jours)
+    if (modeAlt !== 'all' && cleApi) {
+      const depsACharger = [...new Set(
+        dataset.stations
+          .filter(s => EXT_DEPTS_MONTAGNE.has(s.dept) && (s.alt === null || s.alt === undefined))
+          .map(s => s.dept)
+      )];
+      if (depsACharger.length > 0) {
+        const annuaireStations = await extChargerDeptsAnnuaire(depsACharger, cleApi, "Chargement des altitudes montagne");
+        extAppliquerAnnuaireAuxStations(dataset.stations, annuaireStations);
+      }
+    }
+
+    // Construit le Top 5 pour le filtre choisi et résout les noms manquants des gagnants
+    let res = extConstruireTop5(dataset, modeAlt);
+    if (cleApi) {
+      const depsTop5 = [...new Set(
+        Object.values(res.top5).flatMap(arr => arr.filter(s => !s.nom || s.nom.startsWith('Station ') || s.alt === null).map(s => s.dept))
+      )];
+      if (depsTop5.length > 0) {
+        const annuaireStations = await extChargerDeptsAnnuaire(depsTop5, cleApi, "Résolution des noms Top 5");
+        extAppliquerAnnuaireAuxStations(dataset.stations, annuaireStations);
+        res = extConstruireTop5(dataset, modeAlt);
+      }
+    }
+
+    extSetProgress(false, 100, "");
+    extAfficherResultats(res);
+  };
+
+  window.focusExtremesStation = function(catKey, stationId) {
+    if (window.extFiltreCarte !== 'all' && window.extFiltreCarte !== catKey) {
+      changerFiltreExtremes(catKey);
+    }
+    const marker = window.extPinsIndex[`${catKey}_${stationId}`];
+    if (marker && window.carteExtremes) {
+      document.getElementById('mapExtremesFrance').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      window.carteExtremes.flyTo(marker.getLatLng(), Math.max(window.carteExtremes.getZoom(), 8), { duration: 0.6 });
+      setTimeout(() => marker.openPopup(), 450);
+    }
+  };
+
+  window.basculerModeExtremesDirect = function() {
+    window.extModeSousPage = (window.extModeSousPage === '24h') ? 'direct' : '24h';
+    extMajUIEntetes();
+    chargerExtremesNationaux(false);
+  };
+
+  window.chargerExtremesNationaux = async function(forcer = false) {
+    const cleApi = document.getElementById("apikey").value.trim();
+    if (!cleApi) { extShowError("Veuillez renseigner votre clé API Météo-France."); return; }
+    extShowError("");
+
+    const cacheKey = `diag_extremes_nat_${window.extModeSousPage}_v3`;
+    const maxAgeMs = window.extModeSousPage === 'direct' ? 5 * 60 * 1000 : 20 * 60 * 1000;
+
+    if (!forcer) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+        if (cached && cached.genereLe && Array.isArray(cached.stations) && (Date.now() - cached.genereLe < maxAgeMs)) {
+          window.extDatasetBrut = cached;
+          const annuaire = extLireAnnuaire();
+          extPreRemplirAnnuaireLocal(annuaire);
+          extAppliquerAnnuaireAuxStations(cached.stations, annuaire.stations);
+          await changerModeAltitudeExtremes(window.extModeAltitude);
+          return;
+        }
+      } catch {}
+    }
+
+    const btnRef = document.getElementById('btnExtRefresh');
+    const btnMode = document.getElementById('btnExtMode');
+    if (btnRef) btnRef.disabled = true;
+    if (btnMode) btnMode.disabled = true;
+    extSetProgress(true, 5, window.extModeSousPage === 'direct' ? "Interrogation Direct (6 min)…" : "Interrogation 24h nationale…");
+
+    try {
+      const dataset = window.extModeSousPage === 'direct'
+        ? await extCalculerDirect(cleApi)
+        : await extCalculer24h(cleApi);
+
+      // Applique d'abord ce qui est déjà connu localement (cache DPClim 7j + veille)
+      const annuaireLocal = extLireAnnuaire();
+      extPreRemplirAnnuaireLocal(annuaireLocal);
+      extAppliquerAnnuaireAuxStations(dataset.stations, annuaireLocal.stations);
+
+      window.extDatasetBrut = dataset;
+
+      // Résout les noms & altitudes selon le filtre d'altitude actif (et les Top 5)
+      if (window.extModeAltitude !== 'all') {
+        const depsMont = [...new Set(
+          dataset.stations
+            .filter(s => EXT_DEPTS_MONTAGNE.has(s.dept) && (s.alt === null || s.alt === undefined))
+            .map(s => s.dept)
+        )];
+        if (depsMont.length > 0) {
+          const annuaireStations = await extChargerDeptsAnnuaire(depsMont, cleApi, "Chargement des altitudes montagne");
+          extAppliquerAnnuaireAuxStations(dataset.stations, annuaireStations);
+        }
+      }
+
+      let res = extConstruireTop5(dataset, window.extModeAltitude);
+      const depsTop5 = [...new Set(
+        Object.values(res.top5).flatMap(arr => arr.filter(s => !s.nom || s.nom.startsWith('Station ') || s.alt === null).map(s => s.dept))
+      )];
+      if (depsTop5.length > 0) {
+        const annuaireStations = await extChargerDeptsAnnuaire(depsTop5, cleApi, "Résolution des noms Top 5");
+        extAppliquerAnnuaireAuxStations(dataset.stations, annuaireStations);
+        res = extConstruireTop5(dataset, window.extModeAltitude);
+      }
+
+      try { localStorage.setItem(cacheKey, JSON.stringify(dataset)); } catch {}
+      extSetProgress(false, 100, "");
+      extAfficherResultats(res);
+    } catch (e) {
+      extSetProgress(false, 0, "");
+      if (e.message === "401") {
+        extShowError("⛔ Erreur 401 : votre clé API Météo-France a expiré ou est invalide.");
+      } else {
+        extShowError(`Erreur lors du chargement : ${e.message}`);
+      }
+    } finally {
+      if (btnRef) btnRef.disabled = false;
+      if (btnMode) btnMode.disabled = false;
+    }
+  };
 // ==========================================================
   // CONTACTS TELEPHONIQUES (APPEL DIRECT)
   // ==========================================================
