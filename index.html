@@ -679,7 +679,8 @@
       <button class="btn-toggle-map" id="btnVMapTn" onclick="changerModeCarteVeille('tn')">🥶 Tn (Min)</button>
       <button class="btn-toggle-map" id="btnVMapTx" onclick="changerModeCarteVeille('tx')">🥵 Tx (Max)</button>
       <button class="btn-toggle-map" id="btnVMapPluie" onclick="changerModeCarteVeille('pluie')">🌧️ Cumul Pluie</button>
-      <button class="btn-toggle-map" id="btnVMapVent" onclick="changerModeCarteVeille('vent')">💨 Rafale 3s Max</button>
+      <button class="btn-toggle-map" id="btnVMapVentMoy" onclick="changerModeCarteVeille('ventMoy')">🌬️ Vent moy. max</button>
+      <button class="btn-toggle-map" id="btnVMapVent" onclick="changerModeCarteVeille('vent')">💨 Rafale 3s max</button>
     </div>
 
     <div id="mapVeille" style="height: 450px; width: 100%; border-radius: 12px; border: 2px solid rgba(255,255,255,0.5); margin-bottom: 15px; z-index: 1; box-shadow: 0 4px 15px rgba(0,0,0,0.15);"></div>
@@ -2811,13 +2812,23 @@ window.enregistrerEtalonnage = async function() {
 window.veilleTriCol = 'anomalies';
   window.veilleTriSens = 'asc';
 
+  function getVeilleVentMoy(s) {
+      const v = s.vent_moy_max ?? s.fxy_max ?? s.vent_max ?? s.ff_max;
+      return (v !== null && v !== undefined && !Number.isNaN(Number(v))) ? Number(v) : null;
+  }
+
+  function getVeilleRaf3s(s) {
+      const v = s.raf_3s_max ?? s.raf3s_max ?? s.raf_max;
+      return (v !== null && v !== undefined && !Number.isNaN(Number(v))) ? Number(v) : null;
+  }
+
   window.trierTableauVeille = function(col) {
       if (window.veilleTriCol === col) {
           window.veilleTriSens = window.veilleTriSens === 'asc' ? 'desc' : 'asc';
       } else {
           window.veilleTriCol = col;
-          // Par défaut : du plus grand au plus petit pour Tx, Pluie et Rafales ; l'inverse pour Tn, Complétude, Station et Anomalies
-          window.veilleTriSens = ['tx', 'pluie', 'raf_max'].includes(col) ? 'desc' : 'asc';
+          // Par défaut : du plus grand au plus petit pour Tx, Pluie, Vent moy. et Rafales ; l'inverse pour Tn, Complétude, Station et Anomalies
+          window.veilleTriSens = ['tx', 'pluie', 'vent_moy_max', 'raf_max'].includes(col) ? 'desc' : 'asc';
       }
       afficherTableauVeille(false);
   };
@@ -2834,7 +2845,7 @@ window.veilleTriCol = 'anomalies';
   function majBoutonsVeilleUI() {
       const btnTout = document.getElementById('btnVeilleTout');
       if (btnTout) btnTout.classList.toggle('active', window.veilleAfficherOk);
-      ['anomalies', 'tn', 'tx', 'pluie', 'vent'].forEach(m => {
+      ['anomalies', 'tn', 'tx', 'pluie', 'ventMoy', 'vent'].forEach(m => {
           const el = document.getElementById('btnVMap' + m.charAt(0).toUpperCase() + m.slice(1));
           if (el) el.classList.toggle('active', window.veilleModeCarte === m);
       });
@@ -2985,10 +2996,16 @@ document.getElementById('blocBtnContacts').style.display = 'none';
               color = getPluieColor(s.pluie);
               if (s.pluie > 0) { labelTxt = `${s.pluie} mm`; radius = 8; }
               else { opacity = 0.25; radius = 5; }
+          } else if (mode === 'ventMoy') {
+              const vMoy = getVeilleVentMoy(s);
+              if (vMoy == null) return;
+              color = getVentColor(vMoy);
+              labelTxt = `${vMoy}`;
           } else if (mode === 'vent') {
-              if (s.raf_max == null) return;
-              color = getVentColor(s.raf_max);
-              labelTxt = `${s.raf_max}`;
+              const vRaf = getVeilleRaf3s(s);
+              if (vRaf == null) return;
+              color = getVentColor(vRaf);
+              labelTxt = `${vRaf}`;
           }
 
           const meta = window.stationsMetaCache[s.id];
@@ -3003,11 +3020,13 @@ document.getElementById('blocBtnContacts').style.display = 'none';
               ? `<br><a href="#" onclick="basculerVeille(); lancerDetailsStation('${s.id}', '${nomEchappe}', ''); return false;" style="color:#0056b3; font-weight:800;">🔎 Voir la fiche en direct</a>`
               : '';
 
+          const vMoyPopup = getVeilleVentMoy(s);
+          const vRafPopup = getVeilleRaf3s(s);
           const popupHtml = `<div style="font-family:'Inter',sans-serif; font-size:12px;">
               <strong>${nom} (${s.id})</strong>${s.alt != null ? ` — ${s.alt} m` : ''}<br>
               Complétude : <b>${s.completude}/${data.nb_heures || 24}h</b><br>
-              Tn : <b>${s.tn ?? '—'} °C</b> | Tx : <b>${s.tx ?? '—'} °C</b><br>
-              Pluie : <b>${s.pluie ?? '—'} mm</b> | Raf. 3s : <b>${s.raf_max ?? '—'} km/h</b>
+              Tn : <b>${s.tn ?? '—'} °C</b> | Tx : <b>${s.tx ?? '—'} °C</b> | Pluie : <b>${s.pluie ?? '—'} mm</b><br>
+              Vent moy. max : <b>${vMoyPopup ?? '—'} km/h</b> | Raf. 3s max : <b>${vRafPopup ?? '—'} km/h</b>
               ${popupAnoms}${lienDirect}
           </div>`;
 
@@ -3076,8 +3095,8 @@ document.getElementById('blocBtnContacts').style.display = 'none';
               const nomB = window.stationsMetaCache[b.id]?.nom || `Station ${b.id}`;
               return nomA.localeCompare(nomB) * dir;
           }
-          const va = a[col];
-          const vb = b[col];
+          const va = col === 'vent_moy_max' ? getVeilleVentMoy(a) : (col === 'raf_max' ? getVeilleRaf3s(a) : a[col]);
+          const vb = col === 'vent_moy_max' ? getVeilleVentMoy(b) : (col === 'raf_max' ? getVeilleRaf3s(b) : b[col]);
           const aVide = va === null || va === undefined;
           const bVide = vb === null || vb === undefined;
           if (aVide && bVide) return 0;
@@ -3100,6 +3119,7 @@ document.getElementById('blocBtnContacts').style.display = 'none';
           ${thClick('tn', 'Tn')}
           ${thClick('tx', 'Tx')}
           ${thClick('pluie', 'Pluie')}
+          ${thClick('vent_moy_max', 'Vent moy. max')}
           ${thClick('raf_max', 'Raf. 3s max')}
           ${thClick('completude', 'Complétude')}
       </tr></thead><tbody>`;
@@ -3136,7 +3156,8 @@ document.getElementById('blocBtnContacts').style.display = 'none';
               <td>${s.tn !== null && s.tn !== undefined ? s.tn + ' °C' : '—'}</td>
               <td>${s.tx !== null && s.tx !== undefined ? s.tx + ' °C' : '—'}</td>
               <td>${s.pluie !== null && s.pluie !== undefined ? s.pluie + ' mm' : '—'}</td>
-              <td>${s.raf_max !== null && s.raf_max !== undefined ? s.raf_max + ' km/h' : '—'}</td>
+              <td>${getVeilleVentMoy(s) !== null ? getVeilleVentMoy(s) + ' km/h' : '—'}</td>
+              <td>${getVeilleRaf3s(s) !== null ? getVeilleRaf3s(s) + ' km/h' : '—'}</td>
               <td class="${compClass}">${s.completude}/${nbH}h${manquesHtml}</td>
           </tr>`;
       });
