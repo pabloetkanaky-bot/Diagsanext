@@ -11,14 +11,18 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 TZ_PARIS = ZoneInfo("Europe/Paris")
+
+
 def utc_vers_paris(dt_str):
     dt = datetime.fromisoformat(dt_str.replace("Z", "+00:00"))
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(TZ_PARIS)
+
+
 API_KEY = os.environ["METEOFRANCE_API_KEY"]
 
-BASE_OBS_URL = "https://public-api.meteofrance.fr/public/DPPaquetObs/v1/paquet/stations/horaire"
+BASE_OBS_URL = "https://public-api.meteofrance.fr/public/DPPaquetObs/v2/paquet/stations/horaire"
 GRADIENT_C_PAR_M = 0.0065  # 0,65 °C par 100 m d'altitude
 RAYON_VOISINES_KM = 80.0   # Distance max des stations voisines
 
@@ -36,12 +40,21 @@ def to_float(val):
     if val is None:
         return None
     s = str(val).strip().replace(",", ".")
-    if not s:
+    if not s or s.upper() in ("NA", "NAN"):
         return None
     try:
         return float(s)
     except ValueError:
         return None
+
+
+def get_col(obs, *noms):
+    """Récupère la première valeur non vide parmi plusieurs noms de colonnes (insensible à la casse)."""
+    for nom in noms:
+        val = obs.get(nom)
+        if val is not None and str(val).strip() != "":
+            return val
+    return None
 
 
 def k_to_c(val):
@@ -90,6 +103,11 @@ def fetch_csv(url, retries=2):
             if e.code == 429 and tentative < retries - 1:
                 time.sleep(5)
                 continue
+            if e.code in (401, 403):
+                raise RuntimeError(
+                    f"HTTP {e.code} : clé API refusée sur DPPaquetObs/v2 "
+                    f"(vérifie le secret GitHub METEOFRANCE_API_KEY avec la clé v2 d'index.html) — {detail}"
+                )
             raise RuntimeError(f"HTTP {e.code} : {detail}")
         except Exception as e:
             if tentative < retries - 1:
@@ -99,13 +117,14 @@ def fetch_csv(url, retries=2):
 
 
 def collecter_obs_24h(heures_utc):
-    """Récupère les 24 dernières heures pleines (1 appel/heure = France entière)."""
+    """Récupère les 24 dernières heures pleines via API v2 (1 appel/heure = France entière)."""
     stations = {}
     heures_reussies = []
     echecs_consecutifs = 0
+    colonnes_loggees = False
 
     for dt_str in heures_utc:
-        url = f"{BASE_OBS_URL}?id_departement=21&date={dt_str}&format=csv"
+        url = f"{BASE_OBS_URL}?date={dt_str}&format=csv"
         try:
             texte = fetch_csv(url)
             echecs_consecutifs = 0
@@ -123,19 +142,25 @@ def collecter_obs_24h(heures_utc):
         delim = ";" if ";" in premiere_ligne else ","
         reader = csv.DictReader(io.StringIO(texte), delimiter=delim)
 
-        for obs in reader:
-            vtime = str(obs.get("validity_time") or "").strip()
+        if not colonnes_loggees and reader.fieldnames:
+            colonnes_loggees = True
+            cols_vent = [c for c in reader.fieldnames if any(k in c.lower() for k in ("f", "raf", "dd", "dxi", "dxy"))]
+            print(f"[INFO] Colonnes vent CSV v2 : {cols_vent}", flush=True)
+
+        for raw_obs in reader:
+            obs = {(k.strip().lower() if k else ""): v for k, v in raw_obs.items()}
+            vtime = str(get_col(obs, "validity_time", "date") or "").strip()
             if not vtime:
                 continue
 
-            sid = str(obs.get("geo_id_insee") or obs.get("id_station") or "").strip()
+            sid = str(get_col(obs, "geo_id_insee", "id_station", "num_poste") or "").strip()
             if not sid:
                 continue
 
             dept = sid[:2]
-            lat = to_float(obs.get("lat"))
-            lon = to_float(obs.get("lon"))
-            alt = to_float(obs.get("height") or obs.get("alti") or obs.get("altitude") or obs.get("alt"))
+            lat = to_float(get_col(obs, "lat", "latitude"))
+            lon = to_float(get_col(obs, "lon", "longitude"))
+            alt = to_float(get_col(obs, "height", "alti", "altitude", "alt"))
 
             if sid not in stations:
                 stations[sid] = {
@@ -149,6 +174,8 @@ def collecter_obs_24h(heures_utc):
                     "h_tn": "",
                     "tx": None,
                     "h_tx": "",
+                    "vent_moy_max": None,
+                    "h_vent_moy": "",
                     "raf_max": None,
                     "h_raf": "",
                     "pluie": 0.0,
@@ -189,9 +216,9 @@ def collecter_obs_24h(heures_utc):
             heure = utc_vers_paris(vtime).strftime("%H:%M")
 
             # Température
-            t_inst = k_to_c(obs.get("t"))
-            t_min = k_to_c(obs.get("tn") or obs.get("t"))
-            t_max = k_to_c(obs.get("tx") or obs.get("t"))
+            t_inst = k_to_c(get_col(obs, "t"))
+            t_min = k_to_c(get_col(obs, "tn", "tn1", "t"))
+            t_max = k_to_c(get_col(obs, "tx", "tx1", "t"))
             if t_inst is not None:
                 st["vals_t"].append(t_inst)
             if t_min is not None or t_max is not None:
@@ -205,42 +232,50 @@ def collecter_obs_24h(heures_utc):
                 st["h_tx"] = heure
 
             # Point de rosée
-            if to_float(obs.get("td")) is not None:
+            if to_float(get_col(obs, "td")) is not None:
                 st["heures_td"] += 1
                 noter_capteur("Point de rosée")
 
-            # Vent & direction
-            raf = ms_to_kmh(obs.get("fxi") or obs.get("fxy"))
-            if raf is not None:
+            # Vent : 2 valeurs distinctes (vent moyen max 10 min + rafale 3 s OMM)
+            vent_moy = ms_to_kmh(get_col(obs, "fxy", "ff"))
+            raf = ms_to_kmh(get_col(obs, "rafper", "fxi3s", "fxi3s_per", "raf_per", "raf10", "fxi"))
+
+            if vent_moy is not None or raf is not None:
                 st["heures_vent"] += 1
                 noter_capteur("Vent")
+            if vent_moy is not None:
+                if st["vent_moy_max"] is None or vent_moy > st["vent_moy_max"]:
+                    st["vent_moy_max"] = vent_moy
+                    st["h_vent_moy"] = heure
+            if raf is not None:
                 if st["raf_max"] is None or raf > st["raf_max"]:
                     st["raf_max"] = raf
                     st["h_raf"] = heure
-            if to_float(obs.get("dd")) is not None:
+
+            if to_float(get_col(obs, "dd")) is not None:
                 st["heures_dd"] += 1
                 noter_capteur("Direction vent")
 
             # Pluie
-            rr = to_float(obs.get("rr1"))
+            rr = to_float(get_col(obs, "rr1"))
             if rr is not None:
                 st["heures_rr"] += 1
                 st["pluie"] = round(st["pluie"] + rr, 1)
 
             # Humidité
-            u_val = to_float(obs.get("u"))
+            u_val = to_float(get_col(obs, "u"))
             if u_val is not None:
                 st["vals_u"].append(round(u_val))
                 noter_capteur("Humidité")
 
             # Pression (niveau mer)
-            pmer = pa_to_hpa(obs.get("pmer"))
+            pmer = pa_to_hpa(get_col(obs, "pmer"))
             if pmer is not None:
                 st["vals_pmer"].append(pmer)
                 noter_capteur("Pression")
 
             # Insolation (minutes)
-            insolh = to_float(obs.get("insolh"))
+            insolh = to_float(get_col(obs, "insolh"))
             if insolh is not None:
                 st["heures_insolh"] += 1
                 noter_capteur("Insolation")
@@ -249,31 +284,31 @@ def collecter_obs_24h(heures_utc):
                     st["insolh_aberrant"] = True
 
             # Rayonnement global (J/cm²)
-            ray = to_float(obs.get("glo") or obs.get("ray_glo01"))
+            ray = to_float(get_col(obs, "glo", "ray_glo01"))
             if ray is not None:
                 st["heures_ray"] += 1
                 noter_capteur("Rayonnement")
                 st["ray_sum"] = round(st["ray_sum"] + ray, 1)
 
             # Températures du sol & neige
-            if to_float(obs.get("t_10")) is not None:
+            if to_float(get_col(obs, "t_10")) is not None:
                 st["heures_t10"] += 1
                 noter_capteur("T° sol -10cm")
-            if to_float(obs.get("t_20")) is not None:
+            if to_float(get_col(obs, "t_20")) is not None:
                 st["heures_t20"] += 1
                 noter_capteur("T° sol -20cm")
-            if to_float(obs.get("t_50")) is not None:
+            if to_float(get_col(obs, "t_50")) is not None:
                 st["heures_t50"] += 1
                 noter_capteur("T° sol -50cm")
-            if to_float(obs.get("t_100")) is not None:
+            if to_float(get_col(obs, "t_100")) is not None:
                 st["heures_t100"] += 1
                 noter_capteur("T° sol -1m")
-            if to_float(obs.get("sss")) is not None:
+            if to_float(get_col(obs, "sss")) is not None:
                 st["heures_neige"] += 1
                 noter_capteur("Neige")
 
         print(f"[INFO] {dt_str} terminée ({len(stations)} stations)", flush=True)
-        time.sleep(0.7)
+        time.sleep(0.5)
 
     return stations, heures_reussies
 
@@ -420,21 +455,22 @@ def detecter_anomalies(stations, heures_utc):
                     "msg": f"Pluie isolée : {st['pluie']} mm vs 0 mm (voisines)",
                 })
 
-        # 3. Vent
-        vals_raf = [v["raf_max"] for v in voisines if v["raf_max"] is not None]
-        if st["raf_max"] is not None and len(vals_raf) >= 3:
-            med_raf = statistics.median(vals_raf)
-            if st["raf_max"] == 0 and med_raf >= 25.0:
+        # 3. Vent (comparaison sur rafales 3 s en priorité, sinon vent moyen max)
+        champ_vent = "raf_max" if st["raf_max"] is not None else "vent_moy_max"
+        vals_v_vent = [v[champ_vent] for v in voisines if v[champ_vent] is not None]
+        if st[champ_vent] is not None and len(vals_v_vent) >= 3:
+            med_vent = statistics.median(vals_v_vent)
+            if st[champ_vent] == 0 and med_vent >= 25.0:
                 st["anomalies"].append({
                     "type": "vent",
                     "niveau": "rouge",
-                    "msg": f"Anémo bloqué (0 km/h vs {med_raf:.0f} km/h)",
+                    "msg": f"Anémo bloqué (0 km/h vs {med_vent:.0f} km/h)",
                 })
-            elif st["raf_max"] - med_raf >= 40.0:
+            elif st[champ_vent] - med_vent >= 40.0:
                 st["anomalies"].append({
                     "type": "vent",
                     "niveau": "orange",
-                    "msg": f"Rafale aberrante ({st['raf_max']} km/h vs {med_raf:.0f} km/h)",
+                    "msg": f"Rafale aberrante ({st[champ_vent]} km/h vs {med_vent:.0f} km/h)",
                 })
 
         # 4. Pression (dérive vs 5 plus proches voisines équipées <= 80 km)
